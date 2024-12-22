@@ -5,3 +5,5 @@
 tags
 pushnotify/docs/current
 node_modules/
+pushnotify/public/node_modules
+PushNotify/node_modules

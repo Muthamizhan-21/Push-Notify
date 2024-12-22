@@ -1,13 +1,14 @@
 {
-  "name": "push-notify",
+  "name": "PushNotify",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build --base=/assets/pushnotify/PushNotify/ && yarn copy-html-entry",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "copy-html-entry": "cp ../pushnotify/public/PushNotify/index.html ../pushnotify/www/PushNotify.html"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",
