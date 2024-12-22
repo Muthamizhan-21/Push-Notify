@@ -199,3 +199,5 @@ app_license = "MIT"
 # auth_hooks = [
 #	"pushnotify.auth.validate"
 # ]
+
+website_route_rules = [{'from_route': '/PushNotify/<path:app_path>', 'to_route': 'PushNotify'},]

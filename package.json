@@ -1,0 +1,14 @@
+{
+  "name": "pushnotify",
+  "version": "1.0.0",
+  "description": "Centralized Push Notification System for Frappe Apps",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "cd PushNotify && yarn build && yarn run dev",
+    "build": "cd PushNotify && yarn install && yarn run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
