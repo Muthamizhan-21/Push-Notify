@@ -1,0 +1,18 @@
+include MANIFEST.in
+include requirements.txt
+include *.json
+include *.md
+include *.py
+include *.txt
+recursive-include pushnotify *.css
+recursive-include pushnotify *.csv
+recursive-include pushnotify *.html
+recursive-include pushnotify *.ico
+recursive-include pushnotify *.js
+recursive-include pushnotify *.json
+recursive-include pushnotify *.md
+recursive-include pushnotify *.png
+recursive-include pushnotify *.py
+recursive-include pushnotify *.svg
+recursive-include pushnotify *.txt
+recursive-exclude pushnotify *.pyc
