@@ -14,17 +14,17 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/403" element={<ForbiddenPage />} />
+            <Route path="/PushNotify/signin" element={<LoginPage />} />
+            <Route path="/PushNotify/forbidden" element={<ForbiddenPage />} />
             <Route
-              path="/"
+              path="/PushNotify"
               element={
                 <ProtectedRoute>
                   <Dashboard />
                 </ProtectedRoute>
               }
             />
-            <Route path="*" element={<Navigate to="/403" replace />} />
+            <Route path="*" element={<Navigate to="/PushNotify/forbidden" replace />} />
           </Routes>
           <ToastContainer />
         </AuthProvider>
