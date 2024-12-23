@@ -1,11 +1,18 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, Home } from 'lucide-react';
+import { ShieldAlert, LogOut } from 'lucide-react';
 import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
+import { useAuth } from '../context/AuthContext';
 
 export function ForbiddenPage() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/PushNotify/signin');
+  };
 
   return (
     <Background>
@@ -19,14 +26,14 @@ export function ForbiddenPage() {
               Access Denied
             </h1>
             <p className="mt-3 text-lg text-gray-600 dark:text-gray-300">
-              You need clearance to take off
+              You don't have permission to access this page
             </p>
             <button
-              onClick={() => navigate('/PushNotify/signin')}
+              onClick={handleLogout}
               className="mt-8 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
-              <Home className="mr-2 h-4 w-4" />
-              Back to Earth
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign Out
             </button>
           </div>
         </div>

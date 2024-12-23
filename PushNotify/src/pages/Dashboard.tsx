@@ -6,8 +6,10 @@ import { Settings } from '../components/Settings';
 import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 import { ScrollableContent } from '../components/Layout/ScrollableContent';
+import { useAuth } from '../context/AuthContext';
 
 export function Dashboard() {
+  const { isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('notifications');
   const [notifications] = useState([
     {
@@ -42,6 +44,23 @@ export function Dashboard() {
     }
   };
 
+  // Define available tabs based on user role
+  const getTabs = () => {
+    const tabs = [
+      { id: 'notifications', label: 'Notifications' },
+      { id: 'settings', label: 'Settings' }
+    ];
+
+    if (isAdmin) {
+      tabs.splice(1, 0, 
+        { id: 'users', label: 'Users' },
+        { id: 'groups', label: 'Groups' }
+      );
+    }
+
+    return tabs;
+  };
+
   return (
     <Background>
       <Header />
@@ -52,7 +71,7 @@ export function Dashboard() {
           </ScrollableContent>
         </Container>
       </main>
-      <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
+      <TabBar activeTab={activeTab} onTabChange={setActiveTab} tabs={getTabs()} />
     </Background>
   );
 }
