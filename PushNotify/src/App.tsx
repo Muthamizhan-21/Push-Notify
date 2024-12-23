@@ -16,8 +16,11 @@ export default function App() {
         <ThemeProvider>
           <AuthProvider>
             <Routes>
+              {/* Public Routes */}
               <Route path="/PushNotify/signin" element={<LoginPage />} />
               <Route path="/PushNotify/forbidden" element={<ForbiddenPage />} />
+              
+              {/* Dashboard Route */}
               <Route
                 path="/PushNotify"
                 element={
@@ -26,15 +29,8 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/PushNotify/*"
-                element={
-                  <ProtectedRoute requireAdmin>
-                    <Dashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/PushNotify" element={<Navigate to="/PushNotify" replace />} />
+
+              {/* Redirect Routes */}
               <Route path="/" element={<Navigate to="/PushNotify" replace />} />
               <Route path="*" element={<Navigate to="/PushNotify/signin" replace />} />
             </Routes>

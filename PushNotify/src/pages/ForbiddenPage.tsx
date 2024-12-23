@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, LogOut } from 'lucide-react';
 import { Background } from '../components/Layout/Background';
@@ -7,12 +7,47 @@ import { useAuth } from '../context/AuthContext';
 
 export function ForbiddenPage() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, isAuthenticated, isUser, isAdmin, isLoading } = useAuth();
+
+  // Redirect authenticated users with proper roles
+  useEffect(() => {
+    if (!isLoading) {
+      if (!isAuthenticated) {
+        navigate('/PushNotify/signin');
+      } else if (isAdmin) {
+        navigate('/PushNotify');
+      } else if (isUser) {
+        navigate('/PushNotify');
+      }
+    }
+  }, [isLoading, isAuthenticated, isUser, isAdmin, navigate]);
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/PushNotify/signin');
+    try {
+      await logout();
+      navigate('/PushNotify/signin');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
   };
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <Background>
+        <Container>
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          </div>
+        </Container>
+      </Background>
+    );
+  }
+
+  // Only show forbidden page to authenticated users without proper roles
+  if (!isAuthenticated || isUser || isAdmin) {
+    return null;
+  }
 
   return (
     <Background>
