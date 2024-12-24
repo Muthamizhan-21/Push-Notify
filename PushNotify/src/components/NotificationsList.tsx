@@ -14,7 +14,7 @@ export function NotificationsList({ notifications }: NotificationsListProps) {
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const { isSubscribed, isLoading } = useOneSignal();
+  const { isSubscribed, isLoading, subscribe } = useOneSignal();
   const { isAdmin } = useAuth();
 
   const handleCreateNotification = (data: { title: string; message: string; userIds: string[] }) => {
@@ -43,7 +43,7 @@ export function NotificationsList({ notifications }: NotificationsListProps) {
               Register to receive important notifications and stay updated with the latest information
             </p>
             <button
-              onClick={() => window.location.href = '/PushNotify/settings'}
+              onClick={subscribe}
               className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors w-full sm:w-auto text-base font-medium"
             >
               Register

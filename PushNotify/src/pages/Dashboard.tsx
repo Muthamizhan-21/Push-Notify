@@ -31,17 +31,13 @@ export function Dashboard() {
 
   // Handle authentication and role-based access
   useEffect(() => {
-    if (!isLoading) {
-      if (!isAuthenticated) {
-        navigate('/PushNotify/signin');
-      } else if (!isUser) {
-        navigate('/PushNotify/forbidden');
-      }
+    if (!isLoading && !isAuthenticated) {
+      navigate('/PushNotify/signin');
     }
-  }, [isLoading, isAuthenticated, isUser, navigate]);
+  }, [isLoading, isAuthenticated, navigate]);
 
-  // Show loading state while checking authentication
-  if (isLoading) {
+  // Show loading state while checking authentication and roles
+  if (isLoading || !isAuthenticated) {
     return (
       <Background>
         <Container>
@@ -53,8 +49,9 @@ export function Dashboard() {
     );
   }
 
-  // Don't render anything if not authenticated or no proper role
-  if (!isAuthenticated || !isUser) {
+  // Redirect to forbidden page only after we've confirmed user has no access
+  if (!isUser && !isLoading) {
+    navigate('/PushNotify/forbidden');
     return null;
   }
 

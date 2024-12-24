@@ -17,9 +17,9 @@ export function useOneSignal(): OneSignalHook {
     const checkSubscription = async () => {
       try {
         setIsLoading(true);
-        const permission = await OneSignal.Notifications.permission;
-        const isEnabled = await OneSignal.User.PushSubscription.optedIn;
-        setIsSubscribed(permission === true && isEnabled === true);
+        // Check if user is subscribed using OneSignal v2 API
+        const pushSubscription = await OneSignal.User.PushSubscription.id;
+        setIsSubscribed(!!pushSubscription);
       } catch (err) {
         setError('Failed to check notification subscription');
         console.error('OneSignal subscription check error:', err);
@@ -34,9 +34,10 @@ export function useOneSignal(): OneSignalHook {
   const subscribe = async () => {
     try {
       setIsLoading(true);
+      // Request notification permission and register device using OneSignal v2 API
       await OneSignal.Notifications.requestPermission();
-      const isEnabled = await OneSignal.User.PushSubscription.optedIn;
-      setIsSubscribed(isEnabled === true);
+      const pushSubscription = await OneSignal.User.PushSubscription.id;
+      setIsSubscribed(!!pushSubscription);
     } catch (err) {
       setError('Failed to subscribe to notifications');
       console.error('OneSignal subscription error:', err);
