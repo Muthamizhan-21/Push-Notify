@@ -8,6 +8,7 @@ import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 import { ScrollableContent } from '../components/Layout/ScrollableContent';
 import { useAuth } from '../context/AuthContext';
+import { initializeOneSignal } from '../utils/oneSignal';
 
 export function Dashboard() {
   const { isAdmin, isUser, isLoading, isAuthenticated } = useAuth();
@@ -22,6 +23,11 @@ export function Dashboard() {
       read: false
     }
   ]);
+
+  // Initialize OneSignal
+  useEffect(() => {
+    initializeOneSignal().catch(console.error);
+  }, []);
 
   // Handle authentication and role-based access
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import OneSignal from 'react-onesignal';
 
 interface OneSignalHook {
   isSubscribed: boolean;
@@ -16,11 +17,12 @@ export function useOneSignal(): OneSignalHook {
     const checkSubscription = async () => {
       try {
         setIsLoading(true);
-        // TODO: Implement actual OneSignal subscription check
-        const hasSubscription = false; // Replace with actual check
-        setIsSubscribed(hasSubscription);
+        const permission = await OneSignal.Notifications.permission;
+        const isEnabled = await OneSignal.User.PushSubscription.optedIn;
+        setIsSubscribed(permission === true && isEnabled === true);
       } catch (err) {
         setError('Failed to check notification subscription');
+        console.error('OneSignal subscription check error:', err);
       } finally {
         setIsLoading(false);
       }
@@ -32,10 +34,12 @@ export function useOneSignal(): OneSignalHook {
   const subscribe = async () => {
     try {
       setIsLoading(true);
-      // TODO: Implement actual OneSignal subscription
-      setIsSubscribed(true);
+      await OneSignal.Notifications.requestPermission();
+      const isEnabled = await OneSignal.User.PushSubscription.optedIn;
+      setIsSubscribed(isEnabled === true);
     } catch (err) {
       setError('Failed to subscribe to notifications');
+      console.error('OneSignal subscription error:', err);
     } finally {
       setIsLoading(false);
     }
