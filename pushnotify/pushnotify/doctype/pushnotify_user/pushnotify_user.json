@@ -1,0 +1,55 @@
+{
+ "actions": [],
+ "autoname": "field:external_id",
+ "creation": "2024-12-25 18:00:40.304080",
+ "default_view": "List",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "external_id",
+  "registered_devices"
+ ],
+ "fields": [
+  {
+   "fieldname": "external_id",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "External ID",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "registered_devices",
+   "fieldtype": "Table",
+   "label": "Registered Devices",
+   "options": "User Tokens"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2024-12-25 18:10:37.697335",
+ "modified_by": "Administrator",
+ "module": "PushNotify",
+ "name": "PushNotify User",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
