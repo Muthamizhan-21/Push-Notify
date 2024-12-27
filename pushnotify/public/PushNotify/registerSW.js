@@ -1,1 +1,0 @@
-if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/assets/pushnotify/PushNotify/sw.js', { scope: '/assets/pushnotify/PushNotify/' })})}

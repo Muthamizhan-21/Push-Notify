@@ -48,12 +48,14 @@ def send_notification(doc, method=None):
             'chrome_web_badge': 'https://onesignal.com/images/notification_logo.png',  # Badge for notifications
             'firefox_icon': 'https://onesignal.com/images/notification_logo.png',  # Firefox icon
             'url': doc.redirect_url if doc.redirect_url else None,  # Default URL when notification is clicked
-            'web_buttons': [{  # Buttons for web notifications
-                "id": "open",
-                "text": "Open",
-                "url": doc.redirect_url,
-                "icon": "https://onesignal.com/images/notification_logo.png"
-            }] if doc.redirect_url else None,
+            'web_buttons': [
+                {
+                    "id": "open",
+                    "text": "Open",
+                    "url": doc.redirect_url,
+                    "icon": "https://onesignal.com/images/notification_logo.png"
+                }
+            ],
             'ttl': 259200,  # Time to live - 3 Days
             'priority': 10,  # High priority
             'requires_interaction': True,  # Notification stays until user interacts

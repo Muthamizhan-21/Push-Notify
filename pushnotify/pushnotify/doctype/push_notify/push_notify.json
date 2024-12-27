@@ -9,8 +9,9 @@
  "field_order": [
   "title",
   "message",
-  "recipients",
+  "column_break_ivtfe",
   "redirect_url",
+  "recipients",
   "status",
   "response_data"
  ],
@@ -45,18 +46,25 @@
    "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Status",
    "options": "Draft\nSent\nPartial\nFailed"
   },
   {
    "fieldname": "response_data",
-   "fieldtype": "Long Text",
-   "label": "Response Data"
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Response Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_ivtfe",
+   "fieldtype": "Column Break"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2024-12-26 18:32:59.484555",
+ "modified": "2024-12-27 17:04:50.662044",
  "modified_by": "Administrator",
  "module": "PushNotify",
  "name": "Push Notify",
