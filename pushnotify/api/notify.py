@@ -59,9 +59,7 @@ def send_notification(doc, method=None):
             'ttl': 259200,  # Time to live - 3 Days
             'priority': 10,  # High priority
             'requires_interaction': True,  # Notification stays until user interacts
-            'silent': False,  # Enable sound
-            'web_push_type': 'Alert',  # Alert type notification
-            'web_push_sound': '/assets/pushnotify/notification.mp3'  # Custom notification sound
+            'web_push_type': 'Alert'  # Alert type notification
         }
         
         # Handle recipients
