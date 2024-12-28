@@ -50,7 +50,20 @@ export default defineConfig({
   build: {
     outDir: '../pushnotify/public/PushNotify',
     emptyOutDir: true,
-    target: 'es2015'
+    target: 'es2015',
+    assetsDir: '',  // Place assets at root level
+    rollupOptions: {
+      output: {
+        assetFileNames: (assetInfo) => {
+          // Keep original name for audio files
+          if (assetInfo.name === 'notification.mp3') {
+            return '[name][extname]';
+          }
+          // Default naming for other assets
+          return 'assets/[name]-[hash][extname]';
+        }
+      }
+    }
   },
   optimizeDeps: {
     exclude: ['lucide-react']
