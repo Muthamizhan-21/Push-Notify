@@ -44,16 +44,16 @@ def send_notification(doc, method=None):
                 'notification_id': frappe.generate_hash(length=10)
             },
             'web_push_topic': 'pushnotify',  # Helps avoid duplicate notifications
-            'chrome_web_icon': 'https://onesignal.com/images/notification_logo.png',  # Default icon
-            'chrome_web_badge': 'https://onesignal.com/images/notification_logo.png',  # Badge for notifications
-            'firefox_icon': 'https://onesignal.com/images/notification_logo.png',  # Firefox icon
+            'chrome_web_icon': f'{frappe.utils.get_url()}/assets/pushnotify/PushNotify/icon-192.png',  # Chrome notification icon
+            'chrome_web_badge': f'{frappe.utils.get_url()}/assets/pushnotify/PushNotify/icon-192.png',  # Chrome notification badge
+            'firefox_icon': f'{frappe.utils.get_url()}/assets/pushnotify/PushNotify/icon-192.png',  # Firefox notification icon
             'url': doc.redirect_url if doc.redirect_url else None,  # Default URL when notification is clicked
             'web_buttons': [
                 {
                     "id": "open",
                     "text": "Open",
                     "url": doc.redirect_url,
-                    "icon": "https://onesignal.com/images/notification_logo.png"
+                    "icon": f'{frappe.utils.get_url()}/assets/pushnotify/PushNotify/icon-192.png'
                 }
             ],
             'ttl': 259200,  # Time to live - 3 Days

@@ -1,7 +1,13 @@
 import OneSignal from 'react-onesignal';
 
 // Create and preload audio element for notification sound
-let notificationSound: HTMLAudioElement | null = null;
+// Firefox-specific type extension
+interface FirefoxAudioElement extends HTMLAudioElement {
+  mozAudioChannelType?: string;
+}
+
+let notificationSound: FirefoxAudioElement | null = null;
+let isFirefox = typeof window !== 'undefined' && navigator.userAgent.toLowerCase().includes('firefox');
 
 // Initialize audio with error handling
 const initializeAudio = () => {
@@ -13,32 +19,44 @@ const initializeAudio = () => {
     const audioPath = `${baseUrl}/notification.mp3`;
     console.log('Initializing audio with path:', audioPath);
     
-    notificationSound = new Audio(audioPath);
+    // Create new Audio element with Firefox-specific setup
+    notificationSound = new Audio();
+    if (isFirefox) {
+      console.log('Firefox detected, using specific audio handling');
+      // Set Firefox-specific properties
+      notificationSound.mozAudioChannelType = 'notification';
+      // Firefox needs a user interaction to play audio, so we'll preload it
+      notificationSound.preload = 'auto';
+      notificationSound.load();
+    }
+      
+    // Set common audio properties
+    notificationSound.volume = 1.0;
+    notificationSound.src = audioPath;
     
-    // Add event listeners for audio debugging
-    notificationSound.addEventListener('canplaythrough', () => {
-      console.log('Audio file loaded successfully and ready to play');
-    });
-    
-    notificationSound.addEventListener('error', (e) => {
-      console.error('Audio loading error:', e);
-      // Try alternative path if initial load fails
-      if (notificationSound) {
-        console.log('Initial audio path failed, trying alternative path...');
-        const altPath = import.meta.env.DEV
-          ? '/PushNotify/notification.mp3'
-          : '/notification.mp3';
-        console.log('Using alternative path:', altPath);
-        notificationSound.src = altPath;
-      }
-    });
-    
-    // Set audio properties
-    notificationSound.preload = 'auto';
-    notificationSound.load();
-    console.log('Audio initialization complete');
-    
-    return true;
+      // Add event listeners for audio debugging
+      notificationSound.addEventListener('canplaythrough', () => {
+        console.log('Audio file loaded successfully and ready to play');
+      });
+      
+      notificationSound.addEventListener('error', (e) => {
+        console.error('Audio loading error:', e);
+        // Try alternative path if initial load fails
+        if (notificationSound) {
+          console.log('Initial audio path failed, trying alternative path...');
+          const altPath = import.meta.env.DEV
+            ? '/PushNotify/notification.mp3'
+            : '/notification.mp3';
+          console.log('Using alternative path:', altPath);
+          notificationSound.src = altPath;
+        }
+      });
+
+      // Load the audio
+      notificationSound.load();
+      console.log('Audio initialization complete');
+      
+      return true;
   } catch (error) {
     console.error('Failed to initialize audio:', error);
     return false;
@@ -79,21 +97,42 @@ export const initializeOneSignal = async () => {
           // Reset audio to beginning
           notificationSound.currentTime = 0;
           
-          // Attempt to play with timeout
-          const playPromise = notificationSound.play();
-          if (playPromise !== undefined) {
+          // Firefox-specific play handling
+          if (isFirefox) {
+            console.log('Using Firefox-specific play handling');
             try {
-              await Promise.race([
-                playPromise,
-                new Promise((_, reject) => 
-                  setTimeout(() => reject(new Error('Audio playback timeout')), 3000)
-                )
-              ]);
-              console.log('Audio playback successful');
-            } catch (playError) {
-              console.error('Audio playback failed:', playError);
-              // Reinitialize audio for next attempt
-              initializeAudio();
+              // Firefox needs a more direct approach
+              notificationSound.currentTime = 0;
+              await notificationSound.play();
+              console.log('Firefox audio playback successful');
+            } catch (error) {
+              console.error('Firefox audio playback failed:', error);
+              // Try to reload and play again
+              notificationSound.load();
+              try {
+                await notificationSound.play();
+                console.log('Firefox audio playback successful on retry');
+              } catch (retryError) {
+                console.error('Firefox audio playback failed on retry:', retryError);
+              }
+            }
+          } else {
+            // Chrome and other browsers
+            const playPromise = notificationSound.play();
+            if (playPromise !== undefined) {
+              try {
+                await Promise.race([
+                  playPromise,
+                  new Promise((_, reject) => 
+                    setTimeout(() => reject(new Error('Audio playback timeout')), 3000)
+                  )
+                ]);
+                console.log('Audio playback successful');
+              } catch (playError) {
+                console.error('Audio playback failed:', playError);
+                // Reinitialize audio for next attempt
+                initializeAudio();
+              }
             }
           }
         }
