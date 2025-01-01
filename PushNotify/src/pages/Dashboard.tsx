@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '../components/Header';
 import { TabBar } from '../components/TabBar';
@@ -32,6 +32,69 @@ export function Dashboard() {
     }
   ]);
 
+  // Render content based on active tab and user role
+  const renderContent = useCallback(() => {
+    // Admin users can access all tabs
+    if (isAdmin) {
+      switch (activeTab) {
+        case 'notifications':
+          return <NotificationsList notifications={notifications} />;
+        case 'settings':
+          return <Settings />;
+        case 'users':
+          return (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-gray-500 dark:text-gray-400">Users feature coming soon</p>
+            </div>
+          );
+        case 'groups':
+          return (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-gray-500 dark:text-gray-400">Groups feature coming soon</p>
+            </div>
+          );
+        default:
+          return null;
+      }
+    }
+
+    // If device is not registered, show registration UI
+    if (!isSubscribed) {
+      return (
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="text-center space-y-4 max-w-md w-full">
+            <h2 className="text-xl font-semibold">
+              Enable Push Notifications
+            </h2>
+            <p className="text-gray-600 mb-4">
+              Register your device to receive push notifications
+            </p>
+            <Button 
+              onClick={subscribe} 
+              disabled={oneSignalLoading}
+              className="w-full"
+            >
+              {oneSignalLoading ? 'Registering...' : 'Register Device'}
+            </Button>
+            {oneSignalError && (
+              <p className="text-red-500 mt-2">{oneSignalError}</p>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Non-admin users with registered device
+    switch (activeTab) {
+      case 'notifications':
+        return <NotificationsList notifications={notifications} />;
+      case 'settings':
+        return <Settings />;
+      default:
+        return null;
+    }
+  }, [isAdmin, isSubscribed, activeTab, notifications, subscribe, oneSignalLoading, oneSignalError]);
+
   // Handle authentication and role-based access
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -58,58 +121,8 @@ export function Dashboard() {
     return null;
   }
 
-  const renderContent = () => {
-    // If device is not registered, show registration UI in notifications tab
-    if (!isSubscribed) {
-      return (
-        <div className="flex flex-col items-center justify-center p-4 space-y-4">
-          <h2 className="text-xl font-semibold text-center">
-            Enable Push Notifications
-          </h2>
-          <p className="text-center text-gray-600">
-            Register your device to receive push notifications
-          </p>
-          <Button 
-            onClick={subscribe} 
-            disabled={oneSignalLoading}
-            className="w-full max-w-xs"
-          >
-            {oneSignalLoading ? 'Registering...' : 'Register Device'}
-          </Button>
-          {oneSignalError && (
-            <p className="text-red-500 text-center">{oneSignalError}</p>
-          )}
-        </div>
-      );
-    }
-
-    // Normal tab rendering logic
-    switch (activeTab) {
-      case 'notifications':
-        return <NotificationsList notifications={notifications} />;
-      case 'users':
-        if (!isAdmin) return null;
-        return (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-gray-500 dark:text-gray-400">Users feature coming soon</p>
-          </div>
-        );
-      case 'groups':
-        if (!isAdmin) return null;
-        return (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-gray-500 dark:text-gray-400">Groups feature coming soon</p>
-          </div>
-        );
-      case 'settings':
-        return <Settings />;
-      default:
-        return null;
-    }
-  };
-
   // Define available tabs based on user role
-  const getTabs = () => {
+  const getTabs = useMemo(() => {
     const tabs = [
       { id: 'notifications', label: 'Notifications' },
       { id: 'settings', label: 'Settings' }
@@ -123,7 +136,7 @@ export function Dashboard() {
     }
 
     return tabs;
-  };
+  }, [isAdmin]);
 
   // Reset to notifications tab if current tab is admin-only and user is not admin
   useEffect(() => {
@@ -145,8 +158,8 @@ export function Dashboard() {
       <TabBar 
         activeTab={activeTab} 
         onTabChange={setActiveTab} 
-        tabs={getTabs()} 
-        disabled={!isSubscribed}
+        tabs={getTabs} 
+        disabled={!isSubscribed && !isAdmin}
       />
     </Background>
   );
