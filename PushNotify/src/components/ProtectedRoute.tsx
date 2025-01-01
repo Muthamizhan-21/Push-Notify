@@ -35,15 +35,16 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
     return <Navigate to="/PushNotify/signin" state={{ from: location }} replace />;
   }
 
-  // Check user role
+  // Ensure admin users can access everything
+  if (isAdmin) {
+    return <>{children}</>;
+  }
+
+  // Check user role for non-admin users
   if (!isUser) {
     return <Navigate to="/PushNotify/forbidden" state={{ from: location }} replace />;
   }
 
-  // Admin-specific route check
-  if (requireAdmin && !isAdmin) {
-    return <Navigate to="/PushNotify" state={{ from: location }} replace />;
-  }
-
+  // Non-admin users can access non-admin routes
   return <>{children}</>;
 }
