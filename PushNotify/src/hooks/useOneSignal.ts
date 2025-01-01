@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import OneSignal from 'react-onesignal';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,12 +15,123 @@ export function useOneSignal(): OneSignalHook {
   const [error, setError] = useState<string | null>(null);
   const { userEmail } = useAuth();
 
-  const registerDeviceWithBackend = async (token: string) => {
-    try {
-      const deviceType = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-        ? 'Mobile'
-        : 'PC';
+  // Memoized device type detection
+  const deviceType = useMemo(() => {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+      ? 'Mobile'
+      : 'PC';
+  }, []);
 
+  // Remove our custom OneSignalDB if it exists
+  const cleanupCustomIndexedDB = useCallback(async () => {
+    return new Promise<void>((resolve) => {
+      const request = indexedDB.deleteDatabase('OneSignalDB');
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve(); // Resolve even if deletion fails
+    });
+  }, []);
+
+  // Check device registration in OneSignal's IndexedDB
+  const checkDeviceRegistration = useCallback(async (): Promise<{ isRegistered: boolean; deviceId?: string }> => {
+    return new Promise((resolve) => {
+      // Open with the existing version to prevent version mismatch
+      const request = indexedDB.open('ONE_SIGNAL_SDK_DB');
+
+      request.onsuccess = (event) => {
+        const db = (event.target as IDBOpenDBRequest).result;
+        
+        try {
+          // Get all object store names
+          const storeNames = Array.from(db.objectStoreNames);
+          console.log('Available Object Stores:', storeNames);
+
+          // Try multiple possible store names
+          const possibleStores = ['subscriptions', 'onesignal_subscriptions', 'subscription'];
+          
+          const findValidSubscription = (storeName: string) => {
+            return new Promise<{ isRegistered: boolean; deviceId?: string }>((storeResolve) => {
+              try {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const getAllRequest = store.getAll();
+
+                getAllRequest.onsuccess = () => {
+                  console.log(`Subscriptions in ${storeName}:`, getAllRequest.result);
+
+                  // Find the first subscription with a valid ID
+                  const validSubscription = getAllRequest.result.find(
+                    (subscription: any) => 
+                      subscription.id || 
+                      (subscription.data && subscription.data.id) ||
+                      (subscription.deviceId)
+                  );
+
+                  if (validSubscription) {
+                    const deviceId = 
+                      validSubscription.id || 
+                      (validSubscription.data && validSubscription.data.id) ||
+                      validSubscription.deviceId;
+                    
+                    console.log(`Device ID from ${storeName}:`, deviceId);
+                    console.log(`Full Subscription Object from ${storeName}:`, validSubscription);
+                    
+                    storeResolve({ 
+                      isRegistered: !!deviceId, 
+                      deviceId 
+                    });
+                  } else {
+                    console.log(`No valid subscription found in ${storeName}`);
+                    storeResolve({ isRegistered: false });
+                  }
+                };
+
+                getAllRequest.onerror = () => {
+                  console.error(`Error getting subscriptions from ${storeName}`);
+                  storeResolve({ isRegistered: false });
+                };
+              } catch (err) {
+                console.error(`Error accessing ${storeName}:`, err);
+                storeResolve({ isRegistered: false });
+              }
+            });
+          };
+
+          // Try to find a valid subscription in any of the possible stores
+          const checkStores = async () => {
+            for (const storeName of possibleStores) {
+              if (db.objectStoreNames.contains(storeName)) {
+                const result = await findValidSubscription(storeName);
+                if (result.isRegistered) {
+                  resolve(result);
+                  return;
+                }
+              }
+            }
+            // If no valid subscription found in any store
+            resolve({ isRegistered: false });
+          };
+
+          checkStores();
+        } catch (err) {
+          console.error('Error processing IndexedDB:', err);
+          resolve({ isRegistered: false });
+        }
+      };
+
+      request.onerror = (event) => {
+        console.error('Error opening IndexedDB:', event);
+        resolve({ isRegistered: false });
+      };
+
+      request.onblocked = (event) => {
+        console.error('IndexedDB access blocked:', event);
+        resolve({ isRegistered: false });
+      };
+    });
+  }, []);
+
+  const registerDeviceWithBackend = useCallback(async (token: string) => {
+    try {
       const response = await fetch('/api/method/pushnotify.api.register.device', {
         method: 'POST',
         headers: {
@@ -41,38 +152,31 @@ export function useOneSignal(): OneSignalHook {
       console.error('Failed to register device with backend:', err);
       throw err;
     }
-  };
+  }, [userEmail, deviceType]);
 
   const checkSubscription = useCallback(async () => {
-    if (!userEmail) return;
+    if (!userEmail) return false;
 
     try {
       setIsLoading(true);
       setError(null);
-      const pushSubscription = await OneSignal.User.PushSubscription.id;
-      
-      if (pushSubscription) {
-        // Always ensure the user is logged in with their email
-        await OneSignal.login(userEmail);
-        
-        // Try to register with backend if not already registered
-        try {
-          await registerDeviceWithBackend(pushSubscription);
-        } catch (err) {
-          // Ignore backend registration errors during check
-          // This could happen if device is already registered
-          console.log('Device might already be registered:', err);
-        }
-      }
 
-      setIsSubscribed(!!pushSubscription);
+      // Clean up our custom IndexedDB
+      await cleanupCustomIndexedDB();
+
+      // Check device registration in OneSignal's IndexedDB
+      const { isRegistered, deviceId } = await checkDeviceRegistration();
+      
+      setIsSubscribed(isRegistered);
+      return isRegistered;
     } catch (err) {
-      setError('Failed to check notification subscription');
-      console.error('OneSignal subscription check error:', err);
+      console.error('Subscription check error:', err);
+      setError(null); // Clear any error messages
+      return false;
     } finally {
       setIsLoading(false);
     }
-  }, [userEmail]);
+  }, [userEmail, cleanupCustomIndexedDB, checkDeviceRegistration]);
 
   useEffect(() => {
     if (userEmail) {

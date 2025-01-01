@@ -8,10 +8,18 @@ import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 import { ScrollableContent } from '../components/Layout/ScrollableContent';
 import { useAuth } from '../context/AuthContext';
-import { initializeOneSignal } from '../utils/oneSignal';
+import { useOneSignal } from '../hooks/useOneSignal';
+import { Button } from '../components/ui/Button';
+import { Spinner } from '../components/ui/Spinner';
 
 export function Dashboard() {
-  const { isAdmin, isUser, isLoading, isAuthenticated } = useAuth();
+  const { isAdmin, isUser, isLoading: authLoading, isAuthenticated } = useAuth();
+  const { 
+    isSubscribed, 
+    subscribe, 
+    isLoading: oneSignalLoading, 
+    error: oneSignalError 
+  } = useOneSignal();
   const [activeTab, setActiveTab] = useState('notifications');
   const navigate = useNavigate();
   const [notifications] = useState([
@@ -24,25 +32,20 @@ export function Dashboard() {
     }
   ]);
 
-  // Initialize OneSignal
-  useEffect(() => {
-    initializeOneSignal().catch(console.error);
-  }, []);
-
   // Handle authentication and role-based access
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!authLoading && !isAuthenticated) {
       navigate('/PushNotify/signin');
     }
-  }, [isLoading, isAuthenticated, navigate]);
+  }, [authLoading, isAuthenticated, navigate]);
 
   // Show loading state while checking authentication and roles
-  if (isLoading || !isAuthenticated) {
+  if (authLoading || !isAuthenticated) {
     return (
       <Background>
         <Container>
           <div className="min-h-screen flex items-center justify-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <Spinner />
           </div>
         </Container>
       </Background>
@@ -50,12 +53,37 @@ export function Dashboard() {
   }
 
   // Redirect to forbidden page only after we've confirmed user has no access
-  if (!isUser && !isLoading) {
+  if (!isUser && !authLoading) {
     navigate('/PushNotify/forbidden');
     return null;
   }
 
   const renderContent = () => {
+    // If device is not registered, show registration UI in notifications tab
+    if (!isSubscribed) {
+      return (
+        <div className="flex flex-col items-center justify-center p-4 space-y-4">
+          <h2 className="text-xl font-semibold text-center">
+            Enable Push Notifications
+          </h2>
+          <p className="text-center text-gray-600">
+            Register your device to receive push notifications
+          </p>
+          <Button 
+            onClick={subscribe} 
+            disabled={oneSignalLoading}
+            className="w-full max-w-xs"
+          >
+            {oneSignalLoading ? 'Registering...' : 'Register Device'}
+          </Button>
+          {oneSignalError && (
+            <p className="text-red-500 text-center">{oneSignalError}</p>
+          )}
+        </div>
+      );
+    }
+
+    // Normal tab rendering logic
     switch (activeTab) {
       case 'notifications':
         return <NotificationsList notifications={notifications} />;
@@ -114,7 +142,12 @@ export function Dashboard() {
           </ScrollableContent>
         </Container>
       </main>
-      <TabBar activeTab={activeTab} onTabChange={setActiveTab} tabs={getTabs()} />
+      <TabBar 
+        activeTab={activeTab} 
+        onTabChange={setActiveTab} 
+        tabs={getTabs()} 
+        disabled={!isSubscribed}
+      />
     </Background>
   );
 }

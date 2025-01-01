@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useFrappeAuth } from 'frappe-react-sdk';
 
 interface AuthContextType {
@@ -8,7 +8,7 @@ interface AuthContextType {
   isLoading: boolean;
   userEmail: string | null;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,23 +20,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const { login: frappeLogin, logout: frappeLogout, currentUser, isLoading } = useFrappeAuth();
 
-  const checkUserRole = async () => {
+  const checkUserRole = useCallback(async () => {
     try {
-      const response = await fetch('/api/method/pushnotify.api.role.check');
+      const response = await fetch('/api/method/pushnotify.api.role.check', {
+        credentials: 'include' // Ensure cookies are sent with the request
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch user role');
+      }
+      
       const data = await response.json();
       
       if (data.message) {
-        if (data.message.is_admin === 1) {
-          setIsAdmin(true);
-          setIsUser(true);
-        } else if (data.message.is_user === 1) {
-          setIsUser(true);
-          setIsAdmin(false);
-        } else {
-          setIsUser(false);
-          setIsAdmin(false);
-        }
-        setUserEmail(data.message.email || null);
+        const { is_admin, is_user, email } = data.message;
+        
+        setIsAdmin(is_admin === 1);
+        setIsUser(is_admin === 1 || is_user === 1);
+        setUserEmail(email || null);
       }
     } catch (error) {
       console.error('Error checking user role:', error);
@@ -44,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsAdmin(false);
       setUserEmail(null);
     }
-  };
+  }, []);
 
   // Check for existing session when component mounts
   useEffect(() => {
@@ -70,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     checkSession();
-  }, [currentUser]); // Re-run when currentUser changes
+  }, [currentUser, checkUserRole]); 
 
   const login = async (username: string, password: string) => {
     try {
@@ -79,6 +80,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await checkUserRole();
     } catch (error) {
       console.error('Login error:', error);
+      setIsAuthenticated(false);
+      setIsAdmin(false);
+      setIsUser(false);
+      setUserEmail(null);
       throw error;
     }
   };
@@ -92,11 +97,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUserEmail(null);
     } catch (error) {
       console.error('Logout error:', error);
+      throw error;
     }
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, isAdmin, isUser, isLoading, userEmail, login, logout }}>
+    <AuthContext.Provider value={{ 
+      isAuthenticated, 
+      isAdmin, 
+      isUser, 
+      isLoading, 
+      userEmail, 
+      login, 
+      logout 
+    }}>
       {children}
     </AuthContext.Provider>
   );
