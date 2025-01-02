@@ -11,6 +11,9 @@ app_license = "MIT"
 doc_events = {
     "Push Notify": {
         "after_insert": "pushnotify.api.notify.send_notification"
+    },
+    "PushNotify Group": {
+        "before_save": "pushnotify.api.group.append"
     }
 }
 
