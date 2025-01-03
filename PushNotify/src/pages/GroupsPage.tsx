@@ -62,7 +62,7 @@ export const GroupsPage: React.FC = () => {
   const renderGroupsList = () => {
     if (groups.length === 0 && !isLoading) {
       return (
-        <div className="flex items-center justify-center h-full text-gray-500">
+        <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
           No groups found
         </div>
       );
@@ -75,9 +75,9 @@ export const GroupsPage: React.FC = () => {
         className="bg-white dark:bg-gray-800 rounded-lg shadow-sm mb-3 p-4"
       >
         <div className="flex items-center">
-          <UsersIcon className="w-8 h-8 mr-4 text-gray-500" />
+          <UsersIcon className="w-8 h-8 mr-4 text-gray-500 dark:text-gray-400" />
           <div className="flex-1">
-            <p className="font-medium">{group}</p>
+            <p className="font-medium text-gray-900 dark:text-white">{group}</p>
           </div>
         </div>
       </div>

@@ -67,7 +67,7 @@ export const UsersPage: React.FC = () => {
   const renderUsersList = () => {
     if (users.length === 0 && !isLoading) {
       return (
-        <div className="flex items-center justify-center h-full text-gray-500">
+        <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
           No users found
         </div>
       );
@@ -80,10 +80,10 @@ export const UsersPage: React.FC = () => {
         className="bg-white dark:bg-gray-800 rounded-lg shadow-sm mb-3 p-4"
       >
         <div className="flex items-center">
-          <UserIcon className="w-8 h-8 mr-4 text-gray-500" />
+          <UserIcon className="w-8 h-8 mr-4 text-gray-500 dark:text-gray-400" />
           <div className="flex-1">
-            <p className="font-medium">{user.email}</p>
-            <p className={`text-sm ${user.status === 'Registered' ? 'text-green-500' : 'text-red-500'}`}>
+            <p className="font-medium text-gray-900 dark:text-white">{user.email}</p>
+            <p className={`text-sm ${user.status === 'Registered' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
               {user.status}
             </p>
           </div>
