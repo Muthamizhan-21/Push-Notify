@@ -19,6 +19,7 @@ interface RecipientSelectorProps {
   onToggle: (id: string) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  onRecipientsUpdate?: (recipients: Recipient[]) => void;
 }
 
 export function RecipientSelector({ 
@@ -26,18 +27,27 @@ export function RecipientSelector({
   selectedIds, 
   onToggle, 
   searchQuery, 
-  onSearchChange 
+  onSearchChange,
+  onRecipientsUpdate
 }: RecipientSelectorProps) {
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [page, setPage] = useState(0);
+  const [groupUserMap, setGroupUserMap] = useState<{[key: string]: string[]}>({});
 
   const fetchRecipients = useCallback(async (start = 0, query = '') => {
     setIsLoading(true);
     try {
       let endpoint = '';
       if (type === 'users') {
+        // Add "All" option at the beginning of users list
+        if (start === 0) {
+          const initialRecipients = [{ id: 'all', label: 'All Users' }];
+          setRecipients(initialRecipients);
+          onRecipientsUpdate?.(initialRecipients);
+        }
+
         // Fetch users from PushNotify User doctype
         endpoint = `/api/resource/PushNotify User?fields=["external_id"]&limit_page_length=20&limit_start=${start}`;
         
@@ -65,9 +75,15 @@ export function RecipientSelector({
         label: type === 'users' ? item.external_id : item.name
       }));
 
-      setRecipients(prev => 
-        start === 0 ? transformedRecipients : [...prev, ...transformedRecipients]
-      );
+      const finalRecipients = start === 0 
+        ? (type === 'users' 
+            ? [{ id: 'all', label: 'All Users' }, ...transformedRecipients] 
+            : transformedRecipients)
+        : [...recipients, ...transformedRecipients];
+
+      setRecipients(finalRecipients);
+      onRecipientsUpdate?.(finalRecipients);
+      
       setHasMore(transformedRecipients.length === 20);
       setPage(start === 0 ? 1 : page + 1);
     } catch (error) {
@@ -75,7 +91,7 @@ export function RecipientSelector({
     } finally {
       setIsLoading(false);
     }
-  }, [type, page]);
+  }, [type, page, recipients, onRecipientsUpdate]);
 
   // Initial fetch and search-triggered fetch
   useEffect(() => {
@@ -93,6 +109,11 @@ export function RecipientSelector({
 
   // Fetch group users when a group is selected
   const fetchGroupUsers = useCallback(async (groupName: string): Promise<Recipient[]> => {
+    // Check if group users are already cached
+    if (groupUserMap[groupName]) {
+      return groupUserMap[groupName].map(email => ({ id: email, label: email }));
+    }
+
     try {
       const response = await fetch(`/api/resource/PushNotify Group/${encodeURIComponent(groupName)}`);
       const data: GroupUserResponse = await response.json();
@@ -100,6 +121,12 @@ export function RecipientSelector({
       // Assuming active_users_list is a JSON field with user emails
       const activeUsersList: string[] = JSON.parse(data.data.active_users_list || '[]');
       
+      // Cache group users
+      setGroupUserMap(prev => ({
+        ...prev,
+        [groupName]: activeUsersList
+      }));
+
       return activeUsersList.map((email: string) => ({
         id: email,
         label: email
@@ -108,7 +135,46 @@ export function RecipientSelector({
       console.error('Error fetching group users:', error);
       return [];
     }
-  }, []);
+  }, [groupUserMap]);
+
+  // Handle recipient toggle with special handling for 'All Users'
+  const handleToggle = (id: string) => {
+    if (id === 'all') {
+      // If 'All Users' is selected, either select all or deselect all
+      const allUserIds = recipients
+        .filter(r => r.id !== 'all')
+        .map(r => r.id);
+      
+      const isCurrentlySelected = allUserIds.every(userId => selectedIds.includes(userId));
+      
+      if (isCurrentlySelected) {
+        // Deselect all
+        onToggle('all_deselect');
+      } else {
+        // Select all
+        onToggle('all_select');
+      }
+    } else {
+      onToggle(id);
+    }
+  };
+
+  // Determine if a recipient is checked
+  const isRecipientChecked = (recipient: Recipient): boolean => {
+    if (recipient.id === 'all') {
+      return recipients
+        .filter(r => r.id !== 'all')
+        .every(r => selectedIds.includes(r.id));
+    }
+
+    if (type === 'groups') {
+      // For groups, we need to check if all users in the group are selected
+      const groupUsers = groupUserMap[recipient.id] || [];
+      return groupUsers.every(userId => selectedIds.includes(userId));
+    }
+
+    return selectedIds.includes(recipient.id);
+  };
 
   return (
     <div className="border rounded-lg dark:border-gray-600 h-64 overflow-hidden">
@@ -137,23 +203,29 @@ export function RecipientSelector({
                 if (type === 'groups') {
                   fetchGroupUsers(recipient.id).then((groupUsers: Recipient[]) => {
                     // Add all group users to selected IDs
-                    groupUsers.forEach((user: Recipient) => onToggle(user.id));
+                    groupUsers.forEach((user: Recipient) => handleToggle(user.id));
                   });
                 } else {
-                  onToggle(recipient.id);
+                  handleToggle(recipient.id);
                 }
               }}
             >
               <input 
                 type="checkbox" 
-                checked={selectedIds.includes(recipient.id)}
+                checked={
+                  recipient.id === 'all' 
+                    ? recipients
+                        .filter(r => r.id !== 'all')
+                        .every(r => selectedIds.includes(r.id))
+                    : false  // Always false for groups to prevent default checked state
+                }
                 onChange={() => {
                   if (type === 'groups') {
                     fetchGroupUsers(recipient.id).then((groupUsers: Recipient[]) => {
-                      groupUsers.forEach((user: Recipient) => onToggle(user.id));
+                      groupUsers.forEach((user: Recipient) => handleToggle(user.id));
                     });
                   } else {
-                    onToggle(recipient.id);
+                    handleToggle(recipient.id);
                   }
                 }}
                 className="mr-2 rounded text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
