@@ -4,6 +4,8 @@ import { Header } from '../components/Header';
 import { TabBar } from '../components/TabBar';
 import { NotificationsList } from '../components/NotificationsList';
 import { Settings } from '../components/Settings';
+import { UsersPage } from './UsersPage';
+import { GroupsPage } from './GroupsPage';
 import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 import { ScrollableContent } from '../components/Layout/ScrollableContent';
@@ -22,15 +24,6 @@ export function Dashboard() {
   } = useOneSignal();
   const [activeTab, setActiveTab] = useState('notifications');
   const navigate = useNavigate();
-  const [notifications] = useState([
-    {
-      id: '1',
-      title: 'Welcome to PushNotify',
-      message: 'Thank you for using PushNotify! Start by creating your first notification.',
-      timestamp: new Date(),
-      read: false
-    }
-  ]);
 
   // Render content based on active tab and user role
   const renderContent = useCallback(() => {
@@ -38,21 +31,13 @@ export function Dashboard() {
     if (isAdmin) {
       switch (activeTab) {
         case 'notifications':
-          return <NotificationsList notifications={notifications} />;
+          return <NotificationsList />;
         case 'settings':
           return <Settings />;
         case 'users':
-          return (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-gray-500 dark:text-gray-400">Users feature coming soon</p>
-            </div>
-          );
+          return <UsersPage />;
         case 'groups':
-          return (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-gray-500 dark:text-gray-400">Groups feature coming soon</p>
-            </div>
-          );
+          return <GroupsPage />;
         default:
           return null;
       }
@@ -87,13 +72,13 @@ export function Dashboard() {
     // Non-admin users with registered device
     switch (activeTab) {
       case 'notifications':
-        return <NotificationsList notifications={notifications} />;
+        return <NotificationsList />;
       case 'settings':
         return <Settings />;
       default:
         return null;
     }
-  }, [isAdmin, isSubscribed, activeTab, notifications, subscribe, oneSignalLoading, oneSignalError]);
+  }, [isAdmin, isSubscribed, activeTab, subscribe, oneSignalLoading, oneSignalError]);
 
   // Handle authentication and role-based access
   useEffect(() => {
