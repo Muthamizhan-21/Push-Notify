@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from '../../Modal/Modal';
 import { RecipientSelector } from './RecipientSelector';
-import { useRecipients } from '../../../hooks/useRecipients';
 import { useToast } from '../../../hooks/useToast';
 
 interface CreateNotificationModalProps {
@@ -13,14 +12,12 @@ interface CreateNotificationModalProps {
 export function CreateNotificationModal({ isOpen, onClose, onSubmit }: CreateNotificationModalProps) {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
-  const [userSearchQuery, setUserSearchQuery] = useState('');
-  const [groupSearchQuery, setGroupSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'users' | 'groups'>('users');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<{ title?: string; message?: string; recipients?: string }>();
   
   const { addToast } = useToast();
-  const { recipients: users } = useRecipients('users');
-  const { recipients: groups } = useRecipients('groups');
 
   const validate = () => {
     const newErrors: typeof errors = {};
@@ -96,7 +93,7 @@ export function CreateNotificationModal({ isOpen, onClose, onSubmit }: CreateNot
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className={`mt-1 block w-full rounded-md border ${
+            className={`mt-1 block w-11/12 mx-auto rounded-md border ${
               errors?.title ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
             } px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white`}
             placeholder="Enter notification title"
@@ -113,13 +110,13 @@ export function CreateNotificationModal({ isOpen, onClose, onSubmit }: CreateNot
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            rows={4}
-            className={`mt-1 block w-full rounded-md border ${
+            rows={6}
+            className={`mt-1 block w-11/12 mx-auto rounded-md border ${
               errors?.message ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-            } px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white scrollbar-hide`}
+            } px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none`}
             placeholder="Enter notification message"
           />
-          <div className="mt-1 flex justify-between">
+          <div className="mt-1 w-11/12 mx-auto flex justify-between">
             <p className="text-sm text-red-500">{errors?.message}</p>
             <p className="text-sm text-gray-500">
               {message.length}/500
@@ -131,28 +128,43 @@ export function CreateNotificationModal({ isOpen, onClose, onSubmit }: CreateNot
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Recipients
           </label>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex w-11/12 mx-auto">
+            <div className="flex border rounded-t-lg dark:border-gray-600 w-full">
+              <button 
+                className={`flex-1 p-2 ${activeTab === 'users' ? 'bg-blue-50 border-b-2 border-blue-500' : ''}`}
+                onClick={() => {
+                  setActiveTab('users');
+                  setSearchQuery('');
+                  setSelectedIds([]);
+                }}
+              >
+                Users
+              </button>
+              <button 
+                className={`flex-1 p-2 ${activeTab === 'groups' ? 'bg-blue-50 border-b-2 border-blue-500' : ''}`}
+                onClick={() => {
+                  setActiveTab('groups');
+                  setSearchQuery('');
+                  setSelectedIds([]);
+                }}
+              >
+                Groups
+              </button>
+            </div>
+          </div>
+          <div className="w-11/12 mx-auto">
             <RecipientSelector
-              recipients={users}
+              type={activeTab}
               selectedIds={selectedIds}
               onToggle={toggleRecipient}
-              searchQuery={userSearchQuery}
-              onSearchChange={setUserSearchQuery}
-              type="users"
-            />
-            <RecipientSelector
-              recipients={groups}
-              selectedIds={selectedIds}
-              onToggle={toggleRecipient}
-              searchQuery={groupSearchQuery}
-              onSearchChange={setGroupSearchQuery}
-              type="groups"
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
             />
           </div>
           {errors?.recipients && (
-            <p className="mt-1 text-sm text-red-500">{errors.recipients}</p>
+            <p className="mt-1 text-sm text-red-500 w-11/12 mx-auto">{errors.recipients}</p>
           )}
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 w-11/12 mx-auto">
             {selectedIds.length} recipient{selectedIds.length !== 1 ? 's' : ''} selected
           </p>
         </div>
