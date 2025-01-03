@@ -1,15 +1,18 @@
-export type Theme = 'dark' | 'light';
-
 export interface Notification {
-  id: string;
   title: string;
   message: string;
-  timestamp: Date;
-  read: boolean;
+  creation: string;
+  redirect_url?: string;
 }
 
-export interface Recipient {
-  id: string;
-  name: string;
-  type: 'user' | 'group';
+export interface NotificationResponse {
+  message: {
+    session_user_email: string;
+    notifications: Notification[];
+    total_count: number;
+    has_more: boolean;
+    next_start: number | null;
+    error?: string;
+  };
+  error?: string;
 }
