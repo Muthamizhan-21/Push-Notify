@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications';
 import { ViewNotificationModal } from './Notification/ViewNotificationModal';
@@ -22,6 +22,20 @@ export function NotificationsList() {
   const { isSubscribed, subscribe } = useOneSignal();
   const { isAdmin } = useAuth();
 
+  // Prevent background scroll when modal is open
+  useEffect(() => {
+    if (isViewModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+
+    // Cleanup on unmount
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isViewModalOpen]);
+
   const observer = useRef<IntersectionObserver>();
   const lastNotificationElementRef = useCallback((node: HTMLDivElement | null) => {
     if (isLoading) return;
@@ -40,10 +54,6 @@ export function NotificationsList() {
   const handleCreateNotification = (data: { title: string; message: string; userIds: string[] }) => {
     // TODO: Implement notification creation logic
     console.log('Create notification:', data);
-  };
-
-  const truncateText = (text: string, maxLength: number = 100) => {
-    return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
   };
 
   if (isLoading && notifications.length === 0) {
@@ -108,19 +118,37 @@ export function NotificationsList() {
                     setSelectedNotification(notification);
                     setIsViewModalOpen(true);
                   }}
-                  className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow cursor-pointer hover:shadow-md transition-shadow"
+                  className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow cursor-pointer hover:shadow-md transition-shadow relative group"
                 >
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-gray-900 dark:text-white flex-grow truncate mr-2">
-                      {notification.title}
-                    </h3>
-                    <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                  <div className="flex justify-between items-center overflow-hidden">
+                    <div className="flex-grow overflow-hidden">
+                      <div className="whitespace-nowrap overflow-hidden">
+                        <h3 className="
+                          font-semibold text-gray-900 dark:text-white 
+                          inline-block 
+                          animate-marquee-slow
+                          group-hover:animate-none
+                        ">
+                          {notification.title}
+                        </h3>
+                      </div>
+                    </div>
+                    <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap ml-2">
                       {new Date(notification.creation).toLocaleString()}
                     </span>
                   </div>
-                  <p className="text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
-                    {truncateText(notification.message, 150)}
-                  </p>
+                  <div className="mt-1 overflow-hidden">
+                    <div className="whitespace-nowrap overflow-hidden">
+                      <p className="
+                        text-gray-600 dark:text-gray-300 
+                        inline-block 
+                        animate-marquee-slow
+                        group-hover:animate-none
+                      ">
+                        {notification.message}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               ))
             )}
