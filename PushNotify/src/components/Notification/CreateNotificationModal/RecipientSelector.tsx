@@ -177,8 +177,8 @@ export function RecipientSelector({
   };
 
   return (
-    <div className="border rounded-lg dark:border-gray-600 h-64 overflow-hidden">
-      <div className="p-2">
+    <div className="border rounded-lg dark:border-gray-600 h-full min-h-[300px] max-h-[500px] overflow-hidden w-full">
+      <div className="p-2 sticky top-0 bg-white dark:bg-gray-800 z-10">
         <SearchInput 
           value={searchQuery}
           onChange={onSearchChange}
@@ -186,7 +186,7 @@ export function RecipientSelector({
         />
       </div>
       <div 
-        className="max-h-[calc(100%-50px)] overflow-y-auto scrollbar-hide" 
+        className="overflow-y-auto scrollbar-hide max-h-[calc(100%-50px)] px-2" 
         onScroll={handleScroll}
       >
         {recipients.length === 0 && !isLoading ? (
@@ -197,13 +197,28 @@ export function RecipientSelector({
           recipients.map((recipient) => (
             <div 
               key={recipient.id}
-              className="flex items-center p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              className="flex items-center p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer rounded-md transition-colors duration-200"
               onClick={() => {
-                // Special handling for groups to fetch their users
                 if (type === 'groups') {
                   fetchGroupUsers(recipient.id).then((groupUsers: Recipient[]) => {
-                    // Add all group users to selected IDs
-                    groupUsers.forEach((user: Recipient) => handleToggle(user.id));
+                    // Ensure group users are fetched before toggling
+                    const isGroupSelected = groupUsers.every(user => selectedIds.includes(user.id));
+                    
+                    if (isGroupSelected) {
+                      // Deselect all users in the group
+                      groupUsers.forEach((user: Recipient) => {
+                        if (selectedIds.includes(user.id)) {
+                          handleToggle(user.id);
+                        }
+                      });
+                    } else {
+                      // Select all users in the group
+                      groupUsers.forEach((user: Recipient) => {
+                        if (!selectedIds.includes(user.id)) {
+                          handleToggle(user.id);
+                        }
+                      });
+                    }
                   });
                 } else {
                   handleToggle(recipient.id);
@@ -212,25 +227,35 @@ export function RecipientSelector({
             >
               <input 
                 type="checkbox" 
-                checked={
-                  recipient.id === 'all' 
-                    ? recipients
-                        .filter(r => r.id !== 'all')
-                        .every(r => selectedIds.includes(r.id))
-                    : false  // Always false for groups to prevent default checked state
-                }
+                checked={isRecipientChecked(recipient)}
                 onChange={() => {
                   if (type === 'groups') {
                     fetchGroupUsers(recipient.id).then((groupUsers: Recipient[]) => {
-                      groupUsers.forEach((user: Recipient) => handleToggle(user.id));
+                      const isGroupSelected = groupUsers.every(user => selectedIds.includes(user.id));
+                      
+                      if (isGroupSelected) {
+                        // Deselect all users in the group
+                        groupUsers.forEach((user: Recipient) => {
+                          if (selectedIds.includes(user.id)) {
+                            handleToggle(user.id);
+                          }
+                        });
+                      } else {
+                        // Select all users in the group
+                        groupUsers.forEach((user: Recipient) => {
+                          if (!selectedIds.includes(user.id)) {
+                            handleToggle(user.id);
+                          }
+                        });
+                      }
                     });
                   } else {
                     handleToggle(recipient.id);
                   }
                 }}
-                className="mr-2 rounded text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                className="mr-2 rounded text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 w-4 h-4"
               />
-              <span className="text-gray-900 dark:text-white">
+              <span className="text-gray-900 dark:text-white text-sm sm:text-base flex-1 truncate">
                 {recipient.label}
               </span>
             </div>
