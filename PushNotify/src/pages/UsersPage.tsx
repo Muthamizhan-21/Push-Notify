@@ -4,13 +4,8 @@ import { ScrollableContent } from '../components/Layout/ScrollableContent';
 import { SearchInput } from '../components/Search/SearchInput';
 import { Spinner } from '../components/ui/Spinner';
 
-interface User {
-  email: string;
-  status: 'Registered' | 'Not Registered';
-}
-
 export const UsersPage: React.FC = () => {
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<{email: string, status: string}[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -24,11 +19,13 @@ export const UsersPage: React.FC = () => {
   const fetchUsers = useCallback(async (start = 0, query = '') => {
     setIsLoading(true);
     try {
-      const endpoint = query 
-        ? `/api/method/pushnotify.api.list.search_user?query=${encodeURIComponent(query)}&start=${start}&limit=20`
-        : `/api/method/pushnotify.api.list.users?start=${start}&limit=20`;
+      const params = new URLSearchParams({
+        start: start.toString(),
+        limit: '20',
+        query: query || ''
+      });
       
-      const response = await fetch(endpoint);
+      const response = await fetch(`/api/method/pushnotify.api.list.users?${params.toString()}`);
       const data = await response.json();
       const newUsers = data.message || [];
 
@@ -64,6 +61,17 @@ export const UsersPage: React.FC = () => {
     fetchUsers(0, query);
   };
 
+  const getStatusColorClass = (status: string) => {
+    switch(status) {
+      case 'Registered':
+        return 'text-green-600 dark:text-green-400';
+      case 'Not Registered':
+        return 'text-red-600 dark:text-red-400';
+      default:
+        return 'text-gray-500 dark:text-gray-400';
+    }
+  };
+
   const renderUsersList = () => {
     if (users.length === 0 && !isLoading) {
       return (
@@ -83,7 +91,7 @@ export const UsersPage: React.FC = () => {
           <UserIcon className="w-8 h-8 mr-4 text-gray-500 dark:text-gray-400" />
           <div className="flex-1">
             <p className="font-medium text-gray-900 dark:text-white">{user.email}</p>
-            <p className={`text-sm ${user.status === 'Registered' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+            <p className={`text-sm ${getStatusColorClass(user.status)}`}>
               {user.status}
             </p>
           </div>

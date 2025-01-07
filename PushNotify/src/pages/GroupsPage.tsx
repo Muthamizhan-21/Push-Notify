@@ -1,8 +1,9 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { UsersIcon } from 'lucide-react';
+import { UsersIcon, UserIcon } from 'lucide-react';
 import { ScrollableContent } from '../components/Layout/ScrollableContent';
 import { SearchInput } from '../components/Search/SearchInput';
 import { Spinner } from '../components/ui/Spinner';
+import { Modal } from '../components/Modal/Modal';
 
 export const GroupsPage: React.FC = () => {
   const [groups, setGroups] = useState<string[]>([]);
@@ -10,6 +11,11 @@ export const GroupsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const observerRef = useRef<IntersectionObserver | null>(null);
+
+  // New state for group users modal
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
+  const [groupUsers, setGroupUsers] = useState<string[]>([]);
+  const [isUsersLoading, setIsUsersLoading] = useState(false);
 
   // Initial fetch when component mounts
   useEffect(() => {
@@ -19,11 +25,13 @@ export const GroupsPage: React.FC = () => {
   const fetchGroups = useCallback(async (start = 0, query = '') => {
     setIsLoading(true);
     try {
-      const endpoint = query 
-        ? `/api/method/pushnotify.api.list.search_group?query=${encodeURIComponent(query)}&start=${start}&limit=20`
-        : `/api/method/pushnotify.api.list.groups?start=${start}&limit=20`;
+      const params = new URLSearchParams({
+        start: start.toString(),
+        limit: '20',
+        query: query || ''
+      });
       
-      const response = await fetch(endpoint);
+      const response = await fetch(`/api/method/pushnotify.api.list.groups?${params.toString()}`);
       const data = await response.json();
       const newGroups = data.message || [];
 
@@ -37,6 +45,36 @@ export const GroupsPage: React.FC = () => {
       setIsLoading(false);
     }
   }, []);
+
+  const fetchGroupUsers = useCallback(async (groupName: string) => {
+    setIsUsersLoading(true);
+    try {
+      const response = await fetch('/api/method/pushnotify.api.group.get_users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ args: groupName })
+      });
+      const data = await response.json();
+      setGroupUsers(data.message || []);
+    } catch (error) {
+      console.error('Error fetching group users:', error);
+      setGroupUsers([]);
+    } finally {
+      setIsUsersLoading(false);
+    }
+  }, []);
+
+  const handleGroupClick = (groupName: string) => {
+    setSelectedGroup(groupName);
+    fetchGroupUsers(groupName);
+  };
+
+  const closeGroupUsersModal = () => {
+    setSelectedGroup(null);
+    setGroupUsers([]);
+  };
 
   const lastItemRef = useCallback((node: HTMLDivElement | null) => {
     if (isLoading) return;
@@ -72,7 +110,8 @@ export const GroupsPage: React.FC = () => {
       <div 
         key={group} 
         ref={index === groups.length - 1 ? lastItemRef : null}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-sm mb-3 p-4"
+        className="bg-white dark:bg-gray-800 rounded-lg shadow-sm mb-3 p-4 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
+        onClick={() => handleGroupClick(group)}
       >
         <div className="flex items-center">
           <UsersIcon className="w-8 h-8 mr-4 text-gray-500 dark:text-gray-400" />
@@ -82,6 +121,42 @@ export const GroupsPage: React.FC = () => {
         </div>
       </div>
     ));
+  };
+
+  const renderGroupUsersModal = () => {
+    return (
+      <Modal 
+        isOpen={!!selectedGroup} 
+        onClose={closeGroupUsersModal} 
+        title={`Users in Group: ${selectedGroup}`}
+        modalClassName="w-[95%] sm:w-[90%] md:w-[80%] lg:w-[600px] max-h-[80vh] mx-auto rounded-2xl shadow-2xl"
+      >
+        <div className="max-h-[500px] min-h-[200px] overflow-y-auto p-2">
+          {isUsersLoading ? (
+            <div className="flex justify-center items-center h-full p-4">
+              <Spinner />
+            </div>
+          ) : groupUsers.length > 0 ? (
+            <div className="space-y-3">
+              {groupUsers.map((user, index) => (
+                <div 
+                  key={index} 
+                  className="flex items-center p-3 bg-gray-100 dark:bg-gray-700 rounded-xl transition-all duration-200 hover:bg-gray-200 dark:hover:bg-gray-600"
+                >
+                  <UserIcon className="w-6 h-6 mr-3 text-gray-500 dark:text-gray-400" />
+                  <p className="text-gray-900 dark:text-white font-medium flex-1">{user}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center text-gray-500 dark:text-gray-400 p-6 bg-gray-100 dark:bg-gray-700 rounded-xl">
+              <UsersIcon className="w-12 h-12 mx-auto mb-4 text-gray-400 dark:text-gray-500" />
+              <p className="text-lg font-semibold">No users found in this group</p>
+            </div>
+          )}
+        </div>
+      </Modal>
+    );
   };
 
   return (
@@ -103,6 +178,8 @@ export const GroupsPage: React.FC = () => {
           </div>
         )}
       </ScrollableContent>
+
+      {renderGroupUsersModal()}
     </div>
   );
 };

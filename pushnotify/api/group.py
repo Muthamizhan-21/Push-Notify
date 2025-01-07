@@ -35,7 +35,7 @@ def append(doc, method):
         # If no active employees found, set empty array
         doc.active_users_list = "[]"
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist()
 def get_users(**kwargs):
     try:
         active_users_combined = []
