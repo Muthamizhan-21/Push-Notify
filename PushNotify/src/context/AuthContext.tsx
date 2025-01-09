@@ -96,7 +96,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      // Use frappeLogout from SDK which handles CSRF token automatically
       await frappeLogout();
+      
+      // Clear local auth state
       setIsAuthenticated(false);
       setIsAdmin(false);
       setIsUser(false);

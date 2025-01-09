@@ -49,13 +49,16 @@ export const GroupsPage: React.FC = () => {
   const fetchGroupUsers = useCallback(async (groupName: string) => {
     setIsUsersLoading(true);
     try {
-      const response = await fetch('/api/method/pushnotify.api.group.get_users', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ args: groupName })
+      const params = new URLSearchParams({ group_name: groupName });
+      const response = await fetch(`/api/method/pushnotify.api.group.get_users?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include'
       });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch group users');
+      }
+      
       const data = await response.json();
       setGroupUsers(data.message || []);
     } catch (error) {
@@ -129,31 +132,42 @@ export const GroupsPage: React.FC = () => {
         isOpen={!!selectedGroup} 
         onClose={closeGroupUsersModal} 
         title={`Users in Group: ${selectedGroup}`}
-        modalClassName="w-[95%] sm:w-[90%] md:w-[80%] lg:w-[600px] max-h-[80vh] mx-auto rounded-2xl shadow-2xl"
+        modalClassName="w-[95%] sm:w-[85%] md:w-[70%] lg:w-[400px] max-h-[90vh] mx-auto rounded-xl shadow-xl border border-gray-200 dark:border-gray-700"
       >
-        <div className="max-h-[500px] min-h-[200px] overflow-y-auto p-2">
-          {isUsersLoading ? (
-            <div className="flex justify-center items-center h-full p-4">
-              <Spinner />
-            </div>
-          ) : groupUsers.length > 0 ? (
-            <div className="space-y-3">
-              {groupUsers.map((user, index) => (
-                <div 
-                  key={index} 
-                  className="flex items-center p-3 bg-gray-100 dark:bg-gray-700 rounded-xl transition-all duration-200 hover:bg-gray-200 dark:hover:bg-gray-600"
-                >
-                  <UserIcon className="w-6 h-6 mr-3 text-gray-500 dark:text-gray-400" />
-                  <p className="text-gray-900 dark:text-white font-medium flex-1">{user}</p>
+        <div className="flex flex-col h-full">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+            {isUsersLoading ? (
+              <div className="flex flex-col items-center justify-center h-full space-y-4">
+                <Spinner />
+                <p className="text-gray-500 dark:text-gray-400">Loading users...</p>
+              </div>
+            ) : groupUsers.length > 0 ? (
+              <div className="space-y-2">
+                {groupUsers.map((user, index) => (
+                  <div 
+                    key={index} 
+                    className="flex items-center p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-center justify-center w-8 h-8 mr-3 bg-gray-100 dark:bg-gray-700 rounded-full">
+                      <UserIcon className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+                    </div>
+                    <p className="text-gray-900 dark:text-white font-medium flex-1 truncate">{user}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full p-6">
+                <div className="w-16 h-16 mb-4 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center">
+                  <UsersIcon className="w-8 h-8 text-gray-400 dark:text-gray-500" />
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center text-gray-500 dark:text-gray-400 p-6 bg-gray-100 dark:bg-gray-700 rounded-xl">
-              <UsersIcon className="w-12 h-12 mx-auto mb-4 text-gray-400 dark:text-gray-500" />
-              <p className="text-lg font-semibold">No users found in this group</p>
-            </div>
-          )}
+                <p className="text-gray-600 dark:text-gray-300 text-center">
+                  No users found in this group
+                </p>
+              </div>
+            )}
+          </div>
+          
+          <div className="p-4 border-t border-gray-100 dark:border-gray-700"></div>
         </div>
       </Modal>
     );

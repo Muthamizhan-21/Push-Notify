@@ -36,18 +36,9 @@ def append(doc, method):
         doc.active_users_list = "[]"
 
 @frappe.whitelist()
-def get_users(**kwargs):
+def get_users(group_name):
     try:
-        active_users_combined = []
-        
-        args = kwargs.get('args', '')
-        if isinstance(args, str):
-            args = args.split(',')
-        
-        for group_name in args:
-            group_doc = frappe.get_doc("PushNotify Group", group_name)
-            active_users_combined.extend(json.loads(group_doc.active_users_list))
-        
-        return active_users_combined
+        group_doc = frappe.get_doc("PushNotify Group", group_name)
+        return json.loads(group_doc.active_users_list)
     except Exception as e:
         frappe.throw(_("An error occurred while fetching users: {0}").format(str(e)))
