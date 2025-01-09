@@ -74,24 +74,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      // Get CSRF token from meta tag
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      
+      if (!csrfToken) {
+        throw new Error('CSRF token not found');
+      }
+
       // First clear local auth state
       setIsAuthenticated(false);
       setIsAdmin(false);
       setIsUser(false);
       setUserEmail(null);
 
-      // Then perform logout with SDK
+      // Create a new request with CSRF token
+      const response = await fetch('/api/method/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Frappe-CSRF-Token': csrfToken
+        },
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error('Logout failed');
+      }
+
+      // Call SDK logout to clear local state
       await frappeLogout();
-    } catch (error) {
-      // Even if logout fails, keep the local state cleared
-      console.error('Logout error:', error);
-      
-      // Attempt to clear cookies manually if SDK logout fails
+
+      // Clear all cookies
       document.cookie.split(';').forEach(cookie => {
         document.cookie = cookie
           .replace(/^ +/, '')
           .replace(/=.*/, `=;expires=${new Date(0).toUTCString()};path=/`);
       });
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Clear cookies even if logout fails
+      document.cookie.split(';').forEach(cookie => {
+        document.cookie = cookie
+          .replace(/^ +/, '')
+          .replace(/=.*/, `=;expires=${new Date(0).toUTCString()};path=/`);
+      });
+      throw error;
     }
   };
 
