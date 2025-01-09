@@ -30,26 +30,24 @@ export function Dashboard() {
     // If device is not registered, show registration UI for ALL users
     if (!isSubscribed) {
       return (
-        <div className="fixed inset-0 z-50 bg-white dark:bg-gray-900 flex items-center justify-center p-4">
-          <div className="text-center space-y-6 max-w-md w-full">
-            <div className="bg-blue-100 dark:bg-blue-900 p-6 rounded-xl shadow-lg">
-              <h2 className="text-2xl font-bold text-blue-800 dark:text-blue-200 mb-4">
-                Enable Push Notifications
-              </h2>
-              <p className="text-gray-700 dark:text-gray-300 mb-6">
-                Register your device to receive push notifications and access all features of the app
-              </p>
-              <Button 
-                onClick={subscribe} 
-                disabled={oneSignalLoading}
-                className="w-full py-3 text-base"
-              >
-                {oneSignalLoading ? 'Registering...' : 'Register Device'}
-              </Button>
-              {oneSignalError && (
-                <p className="text-red-500 mt-4">{oneSignalError}</p>
-              )}
-            </div>
+        <div className="fixed inset-0 z-50 bg-white dark:bg-gray-900 flex items-center justify-center">
+          <div className="text-center space-y-4 max-w-md w-full px-4">
+            <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+              Enable Push Notifications
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-6">
+              Register your device to receive push notifications and access all features
+            </p>
+            <Button 
+              onClick={subscribe} 
+              disabled={oneSignalLoading}
+              className="w-full py-3"
+            >
+              {oneSignalLoading ? 'Registering...' : 'Register Device'}
+            </Button>
+            {oneSignalError && (
+              <p className="text-red-500 mt-4">{oneSignalError}</p>
+            )}
           </div>
         </div>
       );

@@ -54,13 +54,15 @@ export function TabBar({
                   }
                 `}
               >
-                <Icon className={`w-6 h-6 ${(disabled || (!isSubscribed && id !== 'notifications')) ? 'opacity-30' : ''}`} />
-                <span className="text-xs mt-1">
-                  {label}
+                <div className="relative">
+                  <Icon className={`w-6 h-6 ${(disabled || (!isSubscribed && id !== 'notifications')) ? 'opacity-30' : ''}`} />
                   {!isSubscribed && id !== 'notifications' && (
-                    <span className="ml-1 text-red-500">🔒</span>
+                    <div className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[8px]">
+                      🔒
+                    </div>
                   )}
-                </span>
+                </div>
+                <span className="text-xs mt-1">{label}</span>
               </button>
             );
           })}
