@@ -2,7 +2,6 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications';
 import { ViewNotificationModal } from './Notification/ViewNotificationModal';
-import { CreateNotificationModal } from './Notification/CreateNotificationModal';
 import { useOneSignal } from '../hooks/useOneSignal';
 import { useAuth } from '../context/AuthContext';
 import { Notification } from '../types';
@@ -18,7 +17,6 @@ export function NotificationsList() {
   } = useNotifications();
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const { isSubscribed, subscribe } = useOneSignal();
   const { isAdmin } = useAuth();
 
@@ -51,10 +49,6 @@ export function NotificationsList() {
     if (node) observer.current.observe(node);
   }, [isLoading, hasMore, fetchMoreNotifications]);
 
-  const handleCreateNotification = (data: { title: string; message: string; userIds: string[] }) => {
-    // TODO: Implement notification creation logic
-    console.log('Create notification:', data);
-  };
 
   if (isLoading && notifications.length === 0) {
     return (
@@ -95,15 +89,6 @@ export function NotificationsList() {
         <div>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Notifications</h2>
-            {isAdmin && (
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Create</span>
-              </button>
-            )}
           </div>
           
           <div className="space-y-4 max-w-3xl mx-auto">
@@ -170,13 +155,6 @@ export function NotificationsList() {
         }}
       />
 
-      {isAdmin && (
-        <CreateNotificationModal
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          onSubmit={handleCreateNotification}
-        />
-      )}
     </div>
   );
 }
