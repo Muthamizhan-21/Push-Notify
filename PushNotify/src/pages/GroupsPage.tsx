@@ -116,14 +116,37 @@ export const GroupsPage: React.FC = () => {
 
   const renderGroupUsersModal = () => {
     return (
-      <Modal 
-        isOpen={!!selectedGroup} 
-        onClose={closeGroupUsersModal} 
-        title={`Users in Group: ${selectedGroup}`}
-        modalClassName="w-[95%] sm:w-[85%] md:w-[70%] lg:w-[400px] max-h-[90vh] mx-auto rounded-xl shadow-xl border border-gray-200 dark:border-gray-700"
+      <div 
+        className={`
+          fixed inset-0 z-50 flex items-center justify-center 
+          bg-black bg-opacity-50 
+          ${selectedGroup ? 'visible' : 'invisible'}
+        `}
+        onClick={closeGroupUsersModal}
       >
-        <div className="flex flex-col h-full">
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div 
+          className="
+            bg-white dark:bg-gray-800 
+            rounded-lg 
+            w-11/12 max-w-md 
+            max-h-[90vh] 
+            flex flex-col 
+            relative
+            overflow-hidden
+            shadow-xl
+          "
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="p-6 flex flex-col h-full">
+            <h2 className="
+              text-lg font-semibold 
+              text-gray-900 dark:text-white 
+              mb-4
+            ">
+              Users in Group: {selectedGroup}
+            </h2>
+            
+            <div className="flex-1 overflow-y-auto">
             {isLoadingUsers ? (
               <div className="flex flex-col items-center justify-center h-full space-y-4">
                 <Spinner />
@@ -155,9 +178,17 @@ export const GroupsPage: React.FC = () => {
             )}
           </div>
           
-          <div className="p-4 border-t border-gray-100 dark:border-gray-700"></div>
+            <div className="
+              text-sm text-gray-500 dark:text-gray-400 
+              mt-auto 
+              pt-4 
+              border-t border-gray-200 dark:border-gray-700
+            ">
+              {groupUsers.length} users
+            </div>
+          </div>
         </div>
-      </Modal>
+      </div>
     );
   };
 
