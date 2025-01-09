@@ -27,23 +27,7 @@ export function Dashboard() {
 
   // Render content based on active tab and user role
   const renderContent = useCallback(() => {
-    // Admin users can access all tabs
-    if (isAdmin) {
-      switch (activeTab) {
-        case 'notifications':
-          return <NotificationsList />;
-        case 'settings':
-          return <Settings />;
-        case 'users':
-          return <UsersPage />;
-        case 'groups':
-          return <GroupsPage />;
-        default:
-          return null;
-      }
-    }
-
-    // If device is not registered, show registration UI
+    // If device is not registered, show registration UI for ALL users
     if (!isSubscribed) {
       return (
         <div className="flex-1 flex items-center justify-center p-4">
@@ -52,7 +36,7 @@ export function Dashboard() {
               Enable Push Notifications
             </h2>
             <p className="text-gray-600 mb-4">
-              Register your device to receive push notifications
+              Register your device to receive push notifications and access all features
             </p>
             <Button 
               onClick={subscribe} 
@@ -69,12 +53,16 @@ export function Dashboard() {
       );
     }
 
-    // Non-admin users with registered device
+    // Users with registered device
     switch (activeTab) {
       case 'notifications':
         return <NotificationsList />;
       case 'settings':
         return <Settings />;
+      case 'users':
+        return isAdmin ? <UsersPage /> : null;
+      case 'groups':
+        return isAdmin ? <GroupsPage /> : null;
       default:
         return null;
     }
@@ -144,7 +132,8 @@ export function Dashboard() {
         activeTab={activeTab} 
         onTabChange={setActiveTab} 
         tabs={getTabs} 
-        disabled={!isSubscribed && !isAdmin}
+        disabled={!isSubscribed}
+        isSubscribed={isSubscribed}
       />
     </Background>
   );

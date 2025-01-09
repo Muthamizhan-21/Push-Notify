@@ -26,10 +26,14 @@ export function useNotifications() {
     }
   );
 
-  // Trigger initial fetch when component mounts
+  // Trigger initial fetch when component mounts with a deliberate delay
   useEffect(() => {
     if (isAuthenticated) {
-      mutate();
+      const delayTimer = setTimeout(() => {
+        mutate();
+      }, 1000);
+
+      return () => clearTimeout(delayTimer);
     }
   }, [isAuthenticated, mutate]);
 
