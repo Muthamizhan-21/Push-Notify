@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useFrappeAuth } from 'frappe-react-sdk';
+import { useFrappeAuth, useFrappeGetCall } from 'frappe-react-sdk';
 import { useTheme } from './ThemeContext';
 import type { Theme } from '../types';
 
@@ -23,67 +23,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { login: frappeLogin, logout: frappeLogout, currentUser, isLoading } = useFrappeAuth();
   const { updateTheme } = useTheme();
 
-  const checkUserRole = useCallback(async () => {
-    try {
-      const response = await fetch('/api/method/pushnotify.api.role.check', {
-        credentials: 'include' // Ensure cookies are sent with the request
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch user role');
-      }
-      
-      const data = await response.json();
-      
-      if (data.message) {
-        const { is_admin, is_user, email, theme } = data.message;
-        
-        setIsAdmin(is_admin === 1);
-        setIsUser(is_admin === 1 || is_user === 1);
-        setUserEmail(email || null);
+  // Use SDK's method for role check
+  const { data: roleData, error: roleError } = useFrappeGetCall('pushnotify.api.role.check', {}, 
+    // Only fetch when user is authenticated
+    { enabled: !!currentUser }
+  );
 
-        // Update theme based on the response
-        updateTheme(theme.toLowerCase() as Theme);
-      }
-    } catch (error) {
-      console.error('Error checking user role:', error);
+  useEffect(() => {
+    if (roleData?.message) {
+      const { is_admin, is_user, email, theme } = roleData.message;
+      setIsAdmin(is_admin === 1);
+      setIsUser(is_admin === 1 || is_user === 1);
+      setUserEmail(email || null);
+      updateTheme(theme.toLowerCase() as Theme);
+    }
+
+    if (roleError) {
+      console.error('Error checking user role:', roleError);
       setIsUser(false);
       setIsAdmin(false);
       setUserEmail(null);
     }
-  }, [updateTheme]);
+  }, [roleData, roleError, updateTheme]);
 
-  // Check for existing session when component mounts
+  // Update authentication state based on currentUser
   useEffect(() => {
-    const checkSession = async () => {
-      try {
-        // If currentUser exists, we have an active session
-        if (currentUser) {
-          setIsAuthenticated(true);
-          await checkUserRole();
-        } else {
-          setIsAuthenticated(false);
-          setIsAdmin(false);
-          setIsUser(false);
-          setUserEmail(null);
-        }
-      } catch (error) {
-        console.error('Session check error:', error);
-        setIsAuthenticated(false);
-        setIsAdmin(false);
-        setIsUser(false);
-        setUserEmail(null);
-      }
-    };
-
-    checkSession();
-  }, [currentUser, checkUserRole]); 
+    if (currentUser) {
+      setIsAuthenticated(true);
+    } else {
+      setIsAuthenticated(false);
+      setIsAdmin(false);
+      setIsUser(false);
+      setUserEmail(null);
+    }
+  }, [currentUser]);
 
   const login = async (username: string, password: string) => {
     try {
       await frappeLogin({ username, password });
       setIsAuthenticated(true);
-      await checkUserRole();
     } catch (error) {
       console.error('Login error:', error);
       setIsAuthenticated(false);
@@ -96,17 +74,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      // Use frappeLogout from SDK which handles CSRF token automatically
-      await frappeLogout();
-      
-      // Clear local auth state
+      // First clear local auth state
       setIsAuthenticated(false);
       setIsAdmin(false);
       setIsUser(false);
       setUserEmail(null);
+
+      // Then perform logout with SDK
+      await frappeLogout();
     } catch (error) {
+      // Even if logout fails, keep the local state cleared
       console.error('Logout error:', error);
-      throw error;
+      
+      // Attempt to clear cookies manually if SDK logout fails
+      document.cookie.split(';').forEach(cookie => {
+        document.cookie = cookie
+          .replace(/^ +/, '')
+          .replace(/=.*/, `=;expires=${new Date(0).toUTCString()};path=/`);
+      });
     }
   };
 

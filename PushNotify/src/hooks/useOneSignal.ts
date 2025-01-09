@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import OneSignal from 'react-onesignal';
 import { useAuth } from '../context/AuthContext';
+import { useFrappePostCall } from 'frappe-react-sdk';
 
 interface OneSignalHook {
   isSubscribed: boolean;
@@ -130,29 +131,24 @@ export function useOneSignal(): OneSignalHook {
     });
   }, []);
 
+  const { call: registerDevice } = useFrappePostCall('pushnotify.api.register.device');
+
   const registerDeviceWithBackend = useCallback(async (token: string) => {
     try {
-      const response = await fetch('/api/method/pushnotify.api.register.device', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          user_email: userEmail,
-          device_type: deviceType,
-          token: token
-        })
+      const response = await registerDevice({
+        user_email: userEmail,
+        device_type: deviceType,
+        token: token
       });
 
-      const data = await response.json();
-      if (data.message?.status !== 'success') {
-        throw new Error(data.message?.message || 'Failed to register device');
+      if (response?.message?.status !== 'success') {
+        throw new Error(response?.message?.message || 'Failed to register device');
       }
     } catch (err) {
       console.error('Failed to register device with backend:', err);
       throw err;
     }
-  }, [userEmail, deviceType]);
+  }, [userEmail, deviceType, registerDevice]);
 
   const checkSubscription = useCallback(async () => {
     if (!userEmail) return false;

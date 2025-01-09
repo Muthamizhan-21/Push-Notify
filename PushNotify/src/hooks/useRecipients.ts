@@ -1,41 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
+import { useFrappeGetCall } from 'frappe-react-sdk';
 import type { Recipient } from '../types';
 
-// Mock data - replace with actual API calls
-const MOCK_USERS: Recipient[] = [
-  { id: '1', name: 'John Doe', type: 'user' },
-  { id: '2', name: 'Jane Smith', type: 'user' },
-];
+interface UsersResponse {
+  message: Array<{ email: string; status: string }>;
+}
 
-const MOCK_GROUPS: Recipient[] = [
-  { id: '3', name: 'Marketing Team', type: 'group' },
-  { id: '4', name: 'Development Team', type: 'group' },
-];
+interface GroupsResponse {
+  message: string[];
+}
 
 export function useRecipients(type: 'users' | 'groups') {
-  const [recipients, setRecipients] = useState<Recipient[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Use appropriate API endpoint based on type
+  const endpoint = type === 'users' 
+    ? 'pushnotify.api.list.users'
+    : 'pushnotify.api.list.groups';
 
-  useEffect(() => {
-    // Simulate API call
-    const fetchRecipients = async () => {
-      try {
-        setIsLoading(true);
-        // Simulate network delay
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        setRecipients(type === 'users' ? MOCK_USERS : MOCK_GROUPS);
-        setError(null);
-      } catch (err) {
-        setError('Failed to fetch recipients');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const { data, error, isValidating } = useFrappeGetCall<UsersResponse | GroupsResponse>(
+    endpoint,
+    {
+      start: 0,
+      limit: 100 // Fetch more recipients at once since this is for selection
+    }
+  );
 
-    fetchRecipients();
-  }, [type]);
+  // Transform the API response into Recipient[] format
+  const recipients = useMemo(() => {
+    if (!data?.message) return [];
 
-  return { recipients, isLoading, error };
+    if (type === 'users') {
+      const usersData = data as UsersResponse;
+      return usersData.message.map(user => ({
+        id: user.email,
+        name: user.email,
+        type: 'user' as const
+      }));
+    } else {
+      const groupsData = data as GroupsResponse;
+      return groupsData.message.map(group => ({
+        id: group,
+        name: group,
+        type: 'group' as const
+      }));
+    }
+  }, [data, type]);
+
+  return { 
+    recipients, 
+    isLoading: isValidating, 
+    error: error ? 'Failed to fetch recipients' : null 
+  };
 }

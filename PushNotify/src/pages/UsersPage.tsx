@@ -1,64 +1,59 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { UserIcon } from 'lucide-react';
+import { useFrappeGetCall } from 'frappe-react-sdk';
 import { ScrollableContent } from '../components/Layout/ScrollableContent';
 import { SearchInput } from '../components/Search/SearchInput';
 import { Spinner } from '../components/ui/Spinner';
 
+interface User {
+  email: string;
+  status: string;
+}
+
+interface UsersResponse {
+  message: User[];
+}
+
 export const UsersPage: React.FC = () => {
-  const [users, setUsers] = useState<{email: string, status: string}[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [start, setStart] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
-  // Initial fetch when component mounts
+  const { data, error, isValidating } = useFrappeGetCall<UsersResponse>('pushnotify.api.list.users', {
+    start: start,
+    limit: 20,
+    query: searchQuery || ''
+  });
+
+  const users = data?.message || [];
+  const isLoading = isValidating && users.length === 0;
+  const isFetchingMore = isValidating && users.length > 0;
+
   useEffect(() => {
-    fetchUsers(0, searchQuery);
-  }, []);
-
-  const fetchUsers = useCallback(async (start = 0, query = '') => {
-    setIsLoading(true);
-    try {
-      const params = new URLSearchParams({
-        start: start.toString(),
-        limit: '20',
-        query: query || ''
-      });
-      
-      const response = await fetch(`/api/method/pushnotify.api.list.users?${params.toString()}`);
-      const data = await response.json();
-      const newUsers = data.message || [];
-
-      setUsers(prev => 
-        start === 0 ? newUsers : [...prev, ...newUsers]
-      );
-      setHasMore(newUsers.length === 20);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-    } finally {
-      setIsLoading(false);
+    if (data?.message) {
+      setHasMore(data.message.length === 20);
     }
-  }, []);
+  }, [data]);
 
   const lastItemRef = useCallback((node: HTMLDivElement | null) => {
-    if (isLoading) return;
+    if (isValidating) return;
     
     if (observerRef.current) observerRef.current.disconnect();
     
     observerRef.current = new IntersectionObserver(entries => {
       if (entries[0].isIntersecting && hasMore) {
-        const currentStart = users.length;
-        fetchUsers(currentStart, searchQuery);
+        setStart(prev => prev + 20);
       }
     });
     
     if (node) observerRef.current.observe(node);
-  }, [isLoading, hasMore, users.length, searchQuery, fetchUsers]);
+  }, [isValidating, hasMore]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    setUsers([]);
-    fetchUsers(0, query);
+    setStart(0);
+    setHasMore(true);
   };
 
   const getStatusColorClass = (status: string) => {
@@ -81,7 +76,7 @@ export const UsersPage: React.FC = () => {
       );
     }
 
-    return users.map((user, index) => (
+    return users.map((user: User, index: number) => (
       <div 
         key={user.email} 
         ref={index === users.length - 1 ? lastItemRef : null}

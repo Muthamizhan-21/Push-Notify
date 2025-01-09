@@ -2,18 +2,23 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, LogOut, User, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useFrappeAuth } from 'frappe-react-sdk';
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { logout, isAdmin, userEmail } = useAuth();
+  const { isAdmin, userEmail, logout: contextLogout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
-      await logout();
-      navigate('/PushNotify/signin');
+      setIsMenuOpen(false); // Close menu before logout
+      await contextLogout();
+      // Force reload to clear any remaining state
+      window.location.href = '/PushNotify/signin';
     } catch (error) {
       console.error('Logout error:', error);
+      // Even if there's an error, redirect to signin
+      window.location.href = '/PushNotify/signin';
     }
   };
 
