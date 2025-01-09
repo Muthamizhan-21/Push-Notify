@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useFrappeAuth } from 'frappe-react-sdk';
+import { useTheme } from './ThemeContext';
+import type { Theme } from '../types';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -19,6 +21,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isUser, setIsUser] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const { login: frappeLogin, logout: frappeLogout, currentUser, isLoading } = useFrappeAuth();
+  const { updateTheme } = useTheme();
 
   const checkUserRole = useCallback(async () => {
     try {
@@ -33,11 +36,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await response.json();
       
       if (data.message) {
-        const { is_admin, is_user, email } = data.message;
+        const { is_admin, is_user, email, theme } = data.message;
         
         setIsAdmin(is_admin === 1);
         setIsUser(is_admin === 1 || is_user === 1);
         setUserEmail(email || null);
+
+        // Update theme based on the response
+        updateTheme(theme.toLowerCase() as Theme);
       }
     } catch (error) {
       console.error('Error checking user role:', error);
@@ -45,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsAdmin(false);
       setUserEmail(null);
     }
-  }, []);
+  }, [updateTheme]);
 
   // Check for existing session when component mounts
   useEffect(() => {
