@@ -11,10 +11,17 @@ export function NotificationsList() {
   const { 
     notifications, 
     isLoading, 
+    isFetchingMore,
     error, 
     hasMore, 
-    fetchMoreNotifications 
+    fetchMoreNotifications,
+    refreshNotifications
   } = useNotifications();
+
+  // Ensure data is loaded on mount
+  useEffect(() => {
+    refreshNotifications();
+  }, [refreshNotifications]);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const { isSubscribed, subscribe } = useOneSignal();
@@ -36,24 +43,29 @@ export function NotificationsList() {
 
   const observer = useRef<IntersectionObserver>();
   const lastNotificationElementRef = useCallback((node: HTMLDivElement | null) => {
-    if (isLoading) return;
+    if (isLoading || isFetchingMore || !hasMore) return;
     
     if (observer.current) observer.current.disconnect();
     
     observer.current = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && hasMore) {
+      if (entries[0].isIntersecting) {
         fetchMoreNotifications();
       }
+    }, {
+      rootMargin: '100px' // Load more before reaching the end
     });
     
     if (node) observer.current.observe(node);
-  }, [isLoading, hasMore, fetchMoreNotifications]);
+  }, [isLoading, isFetchingMore, hasMore, fetchMoreNotifications]);
 
 
+  // Only show loading spinner on initial load
   if (isLoading && notifications.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <Spinner />
+      <div className="flex-1 overflow-auto px-4 py-4">
+        <div className="flex items-center justify-center h-full min-h-[60vh]">
+          <Spinner />
+        </div>
       </div>
     );
   }
@@ -137,9 +149,14 @@ export function NotificationsList() {
                 </div>
               ))
             )}
-            {isLoading && (
+            {isFetchingMore && (
               <div className="flex justify-center items-center py-4">
                 <Spinner />
+              </div>
+            )}
+            {!hasMore && notifications.length > 0 && (
+              <div className="text-center text-gray-500 dark:text-gray-400 py-4">
+                No more notifications
               </div>
             )}
           </div>
