@@ -36,7 +36,7 @@ export function ForbiddenPage() {
     return (
       <Background>
         <Container>
-          <div className="min-h-screen flex items-center justify-center">
+          <div className="min-h-screen flex items-center justify-center bg-gray-900">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
           </div>
         </Container>
@@ -52,15 +52,15 @@ export function ForbiddenPage() {
   return (
     <Background>
       <Container>
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="min-h-screen flex items-center justify-center bg-gray-900">
           <div className="text-center">
-            <div className="mx-auto h-24 w-24 flex items-center justify-center rounded-full bg-red-100 dark:bg-red-900">
-              <ShieldAlert className="h-12 w-12 text-red-600 dark:text-red-300" />
+            <div className="mx-auto h-24 w-24 flex items-center justify-center rounded-full bg-red-900">
+              <ShieldAlert className="h-12 w-12 text-red-300" />
             </div>
-            <h1 className="mt-6 text-3xl font-bold text-gray-900 dark:text-white">
+            <h1 className="mt-6 text-3xl font-bold text-white">
               Access Denied
             </h1>
-            <p className="mt-3 text-lg text-gray-600 dark:text-gray-300">
+            <p className="mt-3 text-lg text-gray-300">
               You don't have permission to access this page
             </p>
             <button

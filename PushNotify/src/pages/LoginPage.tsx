@@ -60,27 +60,27 @@ export function LoginPage() {
   return (
     <Background>
       <Container>
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="w-full max-w-md space-y-8 p-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg">
+        <div className="min-h-screen flex items-center justify-center bg-gray-900">
+          <div className="w-full max-w-md space-y-8 p-6 bg-gray-800 rounded-xl shadow-lg">
             <div className="text-center">
-              <div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
-                <Bell className="h-8 w-8 text-blue-600 dark:text-blue-300" />
+              <div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-blue-900">
+                <Bell className="h-8 w-8 text-blue-300" />
               </div>
-              <h2 className="mt-6 text-3xl font-bold text-gray-900 dark:text-white">
+              <h2 className="mt-6 text-3xl font-bold text-white">
                 PushNotify
               </h2>
             </div>
 
             <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
               {error && (
-                <div className="text-red-500 text-sm text-center bg-red-100 dark:bg-red-900/30 p-2 rounded">
+                <div className="text-red-500 text-sm text-center bg-red-900/30 p-2 rounded">
                   {error}
                 </div>
               )}
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="block text-sm font-medium text-gray-300">
                     Username
                   </label>
                   <div className="mt-1 relative">
@@ -91,7 +91,7 @@ export function LoginPage() {
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      className="block w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="block w-full pl-10 pr-10 py-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       placeholder="Enter your username"
                       required
                       disabled={isSubmitting}
@@ -100,7 +100,7 @@ export function LoginPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="block text-sm font-medium text-gray-300">
                     Password
                   </label>
                   <div className="mt-1 relative">
@@ -111,7 +111,7 @@ export function LoginPage() {
                       type={passwordVisible ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       placeholder="••••••••"
                       required
                       disabled={isSubmitting}
