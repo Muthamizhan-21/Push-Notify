@@ -43,25 +43,25 @@ function NotificationSettings() {
 export function Settings() {
   const { theme, updateTheme } = useTheme();
   const { userEmail } = useAuth();
-  const { addToast } = useToast();
   const [isUpdatingTheme, setIsUpdatingTheme] = useState(false);
+  const [themeUpdateError, setThemeUpdateError] = useState<string | null>(null);
   const { call: updateThemeAPI } = useFrappePostCall('pushnotify.api.theme.update');
 
   const handleThemeToggle = async () => {
     const newTheme = theme === 'dark' ? 'Light' : 'Dark';
     setIsUpdatingTheme(true);
+    setThemeUpdateError(null);
 
     try {
-      const result = await updateThemeAPI({
+      await updateThemeAPI({
         user: userEmail,
         theme: newTheme
       });
 
-      // Update local theme state
-      updateTheme(newTheme.toLowerCase() as Theme);
-      addToast('Theme updated successfully');
+      // Force page reload to ensure theme is applied
+      window.location.reload();
     } catch (error) {
-      addToast('Failed to update theme. Please try again.');
+      setThemeUpdateError('Failed to update theme');
       console.error('Theme update error:', error);
     } finally {
       setIsUpdatingTheme(false);
@@ -79,6 +79,9 @@ export function Settings() {
             <p className="text-sm text-gray-600 dark:text-gray-300">
               Switch between dark and light mode
             </p>
+            {themeUpdateError && (
+              <p className="text-sm text-red-500 mt-1">{themeUpdateError}</p>
+            )}
           </div>
           <button
             onClick={handleThemeToggle}
