@@ -4,13 +4,18 @@ import { ShieldAlert, LogOut } from 'lucide-react';
 import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 export function ForbiddenPage() {
   const navigate = useNavigate();
   const { logout, isAuthenticated, isUser, isAdmin, isLoading } = useAuth();
+  const { updateTheme } = useTheme();
 
   // Redirect authenticated users with proper roles
   useEffect(() => {
+    const originalTheme = localStorage.getItem('theme') || 'dark';
+    updateTheme('dark');
+
     if (!isLoading) {
       if (!isAuthenticated) {
         navigate('/PushNotify/signin');
@@ -20,7 +25,11 @@ export function ForbiddenPage() {
         navigate('/PushNotify');
       }
     }
-  }, [isLoading, isAuthenticated, isUser, isAdmin, navigate]);
+
+    return () => {
+      updateTheme(originalTheme as 'light' | 'dark');
+    };
+  }, [isLoading, isAuthenticated, isUser, isAdmin, navigate, updateTheme]);
 
   const handleLogout = async () => {
     try {
@@ -50,7 +59,7 @@ export function ForbiddenPage() {
   }
 
   return (
-    <Background>
+    <div className={`min-h-screen w-full ${'bg-gray-900'}`}>
       <Container>
         <div className="min-h-screen flex items-center justify-center bg-gray-900">
           <div className="text-center">
@@ -73,6 +82,6 @@ export function ForbiddenPage() {
           </div>
         </div>
       </Container>
-    </Background>
+    </div>
   );
 }

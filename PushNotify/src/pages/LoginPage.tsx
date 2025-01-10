@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 
@@ -12,14 +13,22 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login, isAuthenticated, isLoading } = useAuth();
+  const { updateTheme } = useTheme();
   const navigate = useNavigate();
 
   // Redirect if already authenticated
   useEffect(() => {
+    const originalTheme = localStorage.getItem('theme') || 'dark';
+    updateTheme('dark');
+
     if (isAuthenticated && !isLoading) {
       navigate('/PushNotify');
     }
-  }, [isAuthenticated, isLoading, navigate]);
+
+    return () => {
+      updateTheme(originalTheme as 'light' | 'dark');
+    };
+  }, [isAuthenticated, isLoading, navigate, updateTheme]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +67,7 @@ export function LoginPage() {
   }
 
   return (
-    <Background>
+    <div className={`min-h-screen w-full ${'bg-gray-900'}`}>
       <Container>
         <div className="min-h-screen flex items-center justify-center bg-gray-900">
           <div className="w-full max-w-md space-y-8 p-6 bg-gray-800 rounded-xl shadow-lg">
@@ -145,6 +154,6 @@ export function LoginPage() {
           </div>
         </div>
       </Container>
-    </Background>
+    </div>
   );
 }
