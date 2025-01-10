@@ -22,10 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const { login: frappeLogin, logout: frappeLogout, currentUser, isLoading } = useFrappeAuth();
   const { updateTheme } = useTheme();
-
-  // Use SDK's method for role check
   const { data: roleData, error: roleError } = useFrappeGetCall('pushnotify.api.role.check', {}, 
-    // Only fetch when user is authenticated
     { enabled: !!currentUser }
   );
 
@@ -46,7 +43,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [roleData, roleError, updateTheme]);
 
-  // Update authentication state based on currentUser
   useEffect(() => {
     if (currentUser) {
       setIsAuthenticated(true);
@@ -74,20 +70,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      // Get CSRF token from meta tag
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-      
       if (!csrfToken) {
         throw new Error('CSRF token not found');
       }
-
-      // First clear local auth state
       setIsAuthenticated(false);
       setIsAdmin(false);
       setIsUser(false);
       setUserEmail(null);
-
-      // Create a new request with CSRF token
       const response = await fetch('/api/method/logout', {
         method: 'POST',
         headers: {
@@ -96,15 +86,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
         credentials: 'include'
       });
-
       if (!response.ok) {
         throw new Error('Logout failed');
       }
-
-      // Call SDK logout to clear local state
       await frappeLogout();
-
-      // Clear all cookies
       document.cookie.split(';').forEach(cookie => {
         document.cookie = cookie
           .replace(/^ +/, '')
@@ -112,7 +97,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     } catch (error) {
       console.error('Logout error:', error);
-      // Clear cookies even if logout fails
       document.cookie.split(';').forEach(cookie => {
         document.cookie = cookie
           .replace(/^ +/, '')

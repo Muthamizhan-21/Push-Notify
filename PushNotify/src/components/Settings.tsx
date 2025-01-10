@@ -1,7 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Moon, Sun, Bell } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useOneSignal } from '../hooks/useOneSignal';
+import { useToast } from '../hooks/useToast';
+import { useFrappePostCall } from 'frappe-react-sdk';
+import { useAuth } from '../context/AuthContext';
+import type { Theme } from '../types';
 
 function NotificationSettings() {
   const { isSubscribed, isLoading, error, subscribe } = useOneSignal();
@@ -37,7 +41,32 @@ function NotificationSettings() {
 }
 
 export function Settings() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, updateTheme } = useTheme();
+  const { userEmail } = useAuth();
+  const { addToast } = useToast();
+  const [isUpdatingTheme, setIsUpdatingTheme] = useState(false);
+  const { call: updateThemeAPI } = useFrappePostCall('pushnotify.api.theme.update');
+
+  const handleThemeToggle = async () => {
+    const newTheme = theme === 'dark' ? 'Light' : 'Dark';
+    setIsUpdatingTheme(true);
+
+    try {
+      const result = await updateThemeAPI({
+        user: userEmail,
+        theme: newTheme
+      });
+
+      // Update local theme state
+      updateTheme(newTheme.toLowerCase() as Theme);
+      addToast('Theme updated successfully');
+    } catch (error) {
+      addToast('Failed to update theme. Please try again.');
+      console.error('Theme update error:', error);
+    } finally {
+      setIsUpdatingTheme(false);
+    }
+  };
 
   return (
     <div className="flex-1 overflow-auto px-4 py-4">
@@ -52,8 +81,11 @@ export function Settings() {
             </p>
           </div>
           <button
-            onClick={toggleTheme}
-            className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
+            onClick={handleThemeToggle}
+            disabled={isUpdatingTheme}
+            className={`p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 ${
+              isUpdatingTheme ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
           >
             {theme === 'dark' ? (
               <Sun className="w-6 h-6 text-gray-600 dark:text-gray-300" />
