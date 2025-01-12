@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useFrappeAuth, useFrappeGetCall } from 'frappe-react-sdk';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useFrappeAuth, useFrappeGetCall, useFrappePostCall } from 'frappe-react-sdk';
 import { useTheme } from './ThemeContext';
 import type { Theme } from '../types';
 
@@ -13,6 +13,16 @@ interface AuthContextType {
   logout: () => Promise<void>;
 }
 
+interface LoginResponse {
+  message: {
+    home_page: string;
+  };
+}
+
+interface LogoutResponse {
+  message: 'ok';
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -20,12 +30,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isUser, setIsUser] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const { login: frappeLogin, logout: frappeLogout, currentUser, isLoading } = useFrappeAuth();
+  
+  const { 
+    login: frappeLogin, 
+    logout: frappeLogout, 
+    currentUser, 
+    isLoading,
+    isValidating 
+  } = useFrappeAuth();
+
+  // Custom Frappe API calls using SDK hooks
+  const { call: loginCall } = useFrappePostCall<LoginResponse>('login');
+  const { call: logoutCall } = useFrappePostCall<LogoutResponse>('logout');
+  
   const { updateTheme } = useTheme();
-  const { data: roleData, error: roleError } = useFrappeGetCall('pushnotify.api.role.check', {}, 
-    { enabled: !!currentUser }
+
+  // Only fetch role data when user is authenticated
+  const { data: roleData, error: roleError } = useFrappeGetCall(
+    'pushnotify.api.role.check',
+    {},
+    { 
+      enabled: !!currentUser,
+      revalidateOnFocus: false,
+      revalidateIfStale: false
+    }
   );
 
+  // Handle role data updates
   useEffect(() => {
     if (roleData?.message) {
       const { is_admin, is_user, email, theme } = roleData.message;
@@ -43,11 +74,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [roleData, roleError, updateTheme]);
 
+  // Handle authentication state changes
   useEffect(() => {
-    if (currentUser) {
-      setIsAuthenticated(true);
-    } else {
-      setIsAuthenticated(false);
+    setIsAuthenticated(!!currentUser);
+    if (!currentUser) {
       setIsAdmin(false);
       setIsUser(false);
       setUserEmail(null);
@@ -56,7 +86,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (username: string, password: string) => {
     try {
+      // First call Frappe's login endpoint
+      await loginCall({
+        usr: username,
+        pwd: password
+      });
+      
+      // Then use SDK's login to set up the session
       await frappeLogin({ username, password });
+      
       setIsAuthenticated(true);
     } catch (error) {
       console.error('Login error:', error);
@@ -70,52 +108,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-      if (!csrfToken) {
-        throw new Error('CSRF token not found');
-      }
+      // First call Frappe's logout endpoint
+      await logoutCall({});
+      
+      // Then use SDK's logout to clean up the session
+      await frappeLogout();
+      
+      // Clear state
       setIsAuthenticated(false);
       setIsAdmin(false);
       setIsUser(false);
       setUserEmail(null);
-      const response = await fetch('/api/method/logout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Frappe-CSRF-Token': csrfToken
-        },
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error('Logout failed');
-      }
-      await frappeLogout();
-      document.cookie.split(';').forEach(cookie => {
-        document.cookie = cookie
-          .replace(/^ +/, '')
-          .replace(/=.*/, `=;expires=${new Date(0).toUTCString()};path=/`);
-      });
     } catch (error) {
       console.error('Logout error:', error);
-      document.cookie.split(';').forEach(cookie => {
-        document.cookie = cookie
-          .replace(/^ +/, '')
-          .replace(/=.*/, `=;expires=${new Date(0).toUTCString()};path=/`);
-      });
+      // Clear state even if logout fails
+      setIsAuthenticated(false);
+      setIsAdmin(false);
+      setIsUser(false);
+      setUserEmail(null);
       throw error;
     }
   };
 
   return (
-    <AuthContext.Provider value={{ 
-      isAuthenticated, 
-      isAdmin, 
-      isUser, 
-      isLoading, 
-      userEmail, 
-      login, 
-      logout 
-    }}>
+    <AuthContext.Provider 
+      value={{ 
+        isAuthenticated, 
+        isAdmin, 
+        isUser, 
+        isLoading: isLoading || isValidating, 
+        userEmail, 
+        login, 
+        logout 
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

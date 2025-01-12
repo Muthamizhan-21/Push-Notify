@@ -12,11 +12,9 @@ import { ToastContainer } from './components/Toast/ToastContainer';
 export default function App() {
   return (
     <FrappeProvider 
-      socketPort="8000"
+      url={import.meta.env.VITE_FRAPPE_PATH ?? ''}
+      socketPort={import.meta.env.VITE_SOCKET_PORT ?? '8000'}
       enableSocket={true}
-      customHeaders={{
-        'X-Frappe-CSRF-Token': document.cookie.split('csrf_token=')[1]?.split(';')[0] || ''
-      }}
     >
       <BrowserRouter>
         <ThemeProvider>
