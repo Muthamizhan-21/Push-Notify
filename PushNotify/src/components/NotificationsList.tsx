@@ -18,9 +18,14 @@ export function NotificationsList() {
     refreshNotifications
   } = useNotifications();
 
-  // Ensure data is loaded on mount
+  const initialLoad = useRef(true);
+
+  // Only refresh on initial load or when explicitly needed
   useEffect(() => {
-    refreshNotifications();
+    if (initialLoad.current) {
+      refreshNotifications();
+      initialLoad.current = false;
+    }
   }, [refreshNotifications]);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -59,8 +64,8 @@ export function NotificationsList() {
   }, [isLoading, isFetchingMore, hasMore, fetchMoreNotifications]);
 
 
-  // Only show loading spinner on initial load
-  if (isLoading && notifications.length === 0) {
+  // Show loading spinner only when we have no cached data
+  if (isLoading && !notifications.length) {
     return (
       <div className="flex-1 overflow-auto px-4 py-4">
         <div className="flex items-center justify-center h-full min-h-[60vh]">

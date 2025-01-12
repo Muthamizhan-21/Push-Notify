@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFrappeGetCall } from 'frappe-react-sdk';
 import { Notification, NotificationResponse } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,8 @@ export function useNotifications() {
   const [hasMore, setHasMore] = useState(true);
   const [start, setStart] = useState(0);
   const [nextStart, setNextStart] = useState<number | null>(null);
+  const [hasCachedData, setHasCachedData] = useState(false);
+  const initialLoad = useRef(true);
   const { isAuthenticated } = useAuth();
 
   const { 
@@ -26,14 +28,11 @@ export function useNotifications() {
     }
   );
 
-  // Trigger initial fetch when component mounts with a deliberate delay
+  // Trigger initial fetch when component mounts
   useEffect(() => {
-    if (isAuthenticated) {
-      const delayTimer = setTimeout(() => {
-        mutate();
-      }, 1000);
-
-      return () => clearTimeout(delayTimer);
+    if (isAuthenticated && initialLoad.current) {
+      initialLoad.current = false;
+      mutate();
     }
   }, [isAuthenticated, mutate]);
 
@@ -43,10 +42,29 @@ export function useNotifications() {
       setIsLoading(false);
       return;
     }
-    setIsLoading(isValidating && notifications.length === 0);
+    
+    // Only show loading if we have no cached data and are validating
+    setIsLoading(isValidating && !hasCachedData && start === 0);
     setIsFetchingMore(isValidating && notifications.length > 0);
-
+    
+    // Track if we have cached data
+    // Handle empty data case
     if (data?.message) {
+      setHasCachedData(true);
+      
+      // If we have an empty response, mark as loaded
+      if (!data.message.notifications?.length) {
+        setIsLoading(false);
+        setIsFetchingMore(false);
+      }
+    }
+
+    // Don't update state if we're fetching more and have no new data
+    if (isFetchingMore && !data?.message) {
+      return;
+    }
+
+    if (data?.message && data.message.notifications?.length) {
       const fetchedNotifications = data.message.notifications || [];
       
       if (start === 0) {
@@ -75,6 +93,7 @@ export function useNotifications() {
       setError(fetchError.message);
       if (start === 0) {
         setNotifications([]);
+        setIsLoading(false);
       }
     }
   }, [data, fetchError, start]);
@@ -87,12 +106,15 @@ export function useNotifications() {
   }, [hasMore, isLoading, isFetchingMore, nextStart]);
 
   const refreshNotifications = useCallback(() => {
-    setStart(0);
-    setNextStart(null);
-    setHasMore(true);
-    setIsLoading(true);
-    mutate();
-  }, [mutate]);
+    // Only refresh if we don't have cached data
+    if (!hasCachedData) {
+      setStart(0);
+      setNextStart(null);
+      setHasMore(true);
+      setIsLoading(true);
+      mutate();
+    }
+  }, [mutate, hasCachedData]);
 
   return {
     notifications,
