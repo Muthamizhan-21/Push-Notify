@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { Moon, Sun, Bell } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useOneSignal } from '../hooks/useOneSignal';
-import { useToast } from '../hooks/useToast';
-import { useFrappePostCall } from 'frappe-react-sdk';
 import { useAuth } from '../context/AuthContext';
+import { frappePost } from '../utils/api';
 import type { Theme } from '../types';
 
 function NotificationSettings() {
@@ -45,7 +44,6 @@ export function Settings() {
   const { userEmail } = useAuth();
   const [isUpdatingTheme, setIsUpdatingTheme] = useState(false);
   const [themeUpdateError, setThemeUpdateError] = useState<string | null>(null);
-  const { call: updateThemeAPI } = useFrappePostCall('pushnotify.api.theme.update');
 
   const handleThemeToggle = async () => {
     const newTheme = theme === 'dark' ? 'Light' : 'Dark';
@@ -53,13 +51,13 @@ export function Settings() {
     setThemeUpdateError(null);
 
     try {
-      await updateThemeAPI({
+      await frappePost('pushnotify.api.theme.update', {
         user: userEmail,
         theme: newTheme
       });
 
-      // Force page reload to ensure theme is applied
-      window.location.reload();
+      // Update local theme state
+      updateTheme(newTheme.toLowerCase() as Theme);
     } catch (error) {
       setThemeUpdateError('Failed to update theme');
       console.error('Theme update error:', error);

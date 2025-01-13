@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useFrappeAuth, useFrappeGetCall, useFrappePostCall } from 'frappe-react-sdk';
+import { useFrappeGetCall } from 'frappe-react-sdk';
 import { useTheme } from './ThemeContext';
 import type { Theme } from '../types';
+import Auth from '../utils/Auth';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -13,16 +14,6 @@ interface AuthContextType {
   logout: () => Promise<void>;
 }
 
-interface LoginResponse {
-  message: {
-    home_page: string;
-  };
-}
-
-interface LogoutResponse {
-  message: 'ok';
-}
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -30,18 +21,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isUser, setIsUser] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  
-  const { 
-    login: frappeLogin, 
-    logout: frappeLogout, 
-    currentUser, 
-    isLoading,
-    isValidating 
-  } = useFrappeAuth();
-
-  // Custom Frappe API calls using SDK hooks
-  const { call: loginCall } = useFrappePostCall<LoginResponse>('login');
-  const { call: logoutCall } = useFrappePostCall<LogoutResponse>('logout');
+  const [isLoading, setIsLoading] = useState(true);
   
   const { updateTheme } = useTheme();
 
@@ -50,11 +30,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     'pushnotify.api.role.check',
     {},
     { 
-      enabled: !!currentUser,
+      enabled: isAuthenticated,
       revalidateOnFocus: false,
       revalidateIfStale: false
     }
   );
+
+  // Initialize auth session
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        Auth.initializeSession();
+        const isValid = await Auth.checkSession();
+        setIsAuthenticated(isValid);
+      } catch (error) {
+        console.error('Failed to initialize auth:', error);
+        setIsAuthenticated(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeAuth();
+  }, []);
 
   // Handle role data updates
   useEffect(() => {
@@ -74,27 +72,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [roleData, roleError, updateTheme]);
 
-  // Handle authentication state changes
+  // Reset state when authentication changes
   useEffect(() => {
-    setIsAuthenticated(!!currentUser);
-    if (!currentUser) {
+    if (!isAuthenticated) {
       setIsAdmin(false);
       setIsUser(false);
       setUserEmail(null);
     }
-  }, [currentUser]);
+  }, [isAuthenticated]);
 
   const login = async (username: string, password: string) => {
+    setIsLoading(true);
     try {
-      // First call Frappe's login endpoint
-      await loginCall({
-        usr: username,
-        pwd: password
-      });
-      
-      // Then use SDK's login to set up the session
-      await frappeLogin({ username, password });
-      
+      await Auth.login({ username, password });
       setIsAuthenticated(true);
     } catch (error) {
       console.error('Login error:', error);
@@ -103,18 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsUser(false);
       setUserEmail(null);
       throw error;
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const logout = async () => {
+    setIsLoading(true);
     try {
-      // First call Frappe's logout endpoint
-      await logoutCall({});
-      
-      // Then use SDK's logout to clean up the session
-      await frappeLogout();
-      
-      // Clear state
+      await Auth.logout();
       setIsAuthenticated(false);
       setIsAdmin(false);
       setIsUser(false);
@@ -127,6 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsUser(false);
       setUserEmail(null);
       throw error;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -136,7 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated, 
         isAdmin, 
         isUser, 
-        isLoading: isLoading || isValidating, 
+        isLoading, 
         userEmail, 
         login, 
         logout 
