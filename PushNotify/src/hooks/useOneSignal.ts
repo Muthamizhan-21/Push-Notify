@@ -16,11 +16,47 @@ export function useOneSignal(): OneSignalHook {
   const [error, setError] = useState<string | null>(null);
   const { userEmail } = useAuth();
 
-  // Memoized device type detection
-  const deviceType = useMemo(() => {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-      ? 'Mobile'
-      : 'PC';
+  // Memoized device type detection with detailed info
+  const deviceInfo = useMemo(() => {
+    const ua = navigator.userAgent;
+    let os = 'Unknown';
+    let type = 'PC';
+    let browser = 'Unknown';
+
+    // Detect OS
+    if (/Android/i.test(ua)) {
+      os = 'Android';
+      type = 'Mobile';
+    } else if (/iPhone|iPad|iPod/i.test(ua)) {
+      os = 'iOS';
+      type = 'Mobile';
+    } else if (/Windows/i.test(ua)) {
+      os = 'Windows';
+    } else if (/Mac/i.test(ua)) {
+      os = 'Mac';
+    } else if (/Linux/i.test(ua)) {
+      os = 'Linux';
+    }
+
+    // Detect Browser
+    if (/Chrome/i.test(ua) && !/Edge/i.test(ua)) {
+      browser = 'Chrome';
+    } else if (/Firefox/i.test(ua)) {
+      browser = 'Firefox';
+    } else if (/Safari/i.test(ua)) {
+      browser = 'Safari';
+    } else if (/Edge/i.test(ua)) {
+      browser = 'Edge';
+    } else if (/Opera|OPR/i.test(ua)) {
+      browser = 'Opera';
+    }
+
+    return {
+      os,
+      type,
+      browser,
+      fullInfo: `${os} - ${type} - ${browser}`
+    };
   }, []);
 
   // Remove our custom OneSignalDB if it exists
@@ -135,7 +171,7 @@ export function useOneSignal(): OneSignalHook {
     try {
       const response = await frappePost('pushnotify.api.register.device', {
         user_email: userEmail,
-        device_type: deviceType,
+        device_type: deviceInfo.fullInfo,
         token: token
       });
 
@@ -146,7 +182,7 @@ export function useOneSignal(): OneSignalHook {
       console.error('Failed to register device with backend:', err);
       throw err;
     }
-  }, [userEmail, deviceType]);
+  }, [userEmail, deviceInfo]);
 
   const checkSubscription = useCallback(async () => {
     if (!userEmail) return false;
