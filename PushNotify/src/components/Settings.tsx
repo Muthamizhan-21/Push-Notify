@@ -21,7 +21,7 @@ function NotificationSettings() {
         )}
         {/iPhone|iPad|iPod/i.test(navigator.userAgent) && /Safari/i.test(navigator.userAgent) && !/Chrome/i.test(navigator.userAgent) && !isSubscribed && (
           <p className="text-xs text-amber-500 mt-1">
-            iOS users: You'll need to enable notifications in Safari settings after clicking subscribe
+            iOS users (16.4+): Install this app to your home screen to enable notifications. Tap Share &gt; Add to Home Screen, then open from home screen.
           </p>
         )}
       </div>

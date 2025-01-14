@@ -229,8 +229,8 @@ export function useOneSignal(): OneSignalHook {
       const isSafari = /Safari/i.test(navigator.userAgent) && !/Chrome/i.test(navigator.userAgent);
       
       if (isIOS && isSafari) {
-        // For iOS Safari, we need to show instructions first
-        setError('Please allow notifications in Safari settings. Go to: Settings > Safari > Advanced > Notifications');
+        // For iOS Safari, we need to show PWA instructions
+        setError('iOS requires installing this app as a PWA to receive notifications:\n1. Tap the Share button in Safari\n2. Select "Add to Home Screen"\n3. Tap "Add"\n4. Open the app from your home screen\n\nNote: iOS 16.4 or later is required for push notifications.');
         return;
       }
 
