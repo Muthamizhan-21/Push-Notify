@@ -58,6 +58,7 @@ export function Settings() {
 
       // Update local theme state
       updateTheme(newTheme.toLowerCase() as Theme);
+      window.location.reload();
     } catch (error) {
       setThemeUpdateError('Failed to update theme');
       console.error('Theme update error:', error);

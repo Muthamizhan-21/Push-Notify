@@ -18,4 +18,12 @@ doc_events = {
 }
 
 
+scheduler_events = {
+    "cron": {
+        "0 23 * * *": [
+            "pushnotify.api.trash.old_docs"
+        ]
+    }
+}
+
 website_route_rules = [{'from_route': '/PushNotify/<path:app_path>', 'to_route': 'PushNotify'},]
