@@ -17,7 +17,12 @@ function NotificationSettings() {
           {isSubscribed ? 'Push notifications are enabled' : 'Enable push notifications'}
         </p>
         {error && (
-          <p className="text-sm text-red-500 mt-1">{error}</p>
+          <p className="text-sm text-red-500 mt-1 whitespace-pre-wrap max-w-xs">{error}</p>
+        )}
+        {/iPhone|iPad|iPod/i.test(navigator.userAgent) && /Safari/i.test(navigator.userAgent) && !/Chrome/i.test(navigator.userAgent) && !isSubscribed && (
+          <p className="text-xs text-amber-500 mt-1">
+            iOS users: You'll need to enable notifications in Safari settings after clicking subscribe
+          </p>
         )}
       </div>
       <button

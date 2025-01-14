@@ -224,6 +224,16 @@ export function useOneSignal(): OneSignalHook {
       setIsLoading(true);
       setError(null);
 
+      // Check if it's iOS Safari
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isSafari = /Safari/i.test(navigator.userAgent) && !/Chrome/i.test(navigator.userAgent);
+      
+      if (isIOS && isSafari) {
+        // For iOS Safari, we need to show instructions first
+        setError('Please allow notifications in Safari settings. Go to: Settings > Safari > Advanced > Notifications');
+        return;
+      }
+
       // Request notification permission and login user
       await OneSignal.Notifications.requestPermission();
       await OneSignal.login(userEmail);
