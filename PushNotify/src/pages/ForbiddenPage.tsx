@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, LogOut } from 'lucide-react';
+import { ShieldAlert, Home } from 'lucide-react';
 import { Background } from '../components/Layout/Background';
 import { Container } from '../components/Layout/Container';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 
 export function ForbiddenPage() {
   const navigate = useNavigate();
-  const { logout, isAuthenticated, isUser, isAdmin, isLoading } = useAuth();
+  const { isAuthenticated, isUser, isAdmin, isLoading } = useAuth();
   const { updateTheme } = useTheme();
 
   // Redirect authenticated users with proper roles
@@ -30,15 +30,6 @@ export function ForbiddenPage() {
       updateTheme(originalTheme as 'light' | 'dark');
     };
   }, [isLoading, isAuthenticated, isUser, isAdmin, navigate, updateTheme]);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/PushNotify/signin');
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
 
   // Show loading state while checking authentication
   if (isLoading) {
@@ -73,11 +64,11 @@ export function ForbiddenPage() {
               You don't have permission to access this page
             </p>
             <button
-              onClick={handleLogout}
+              onClick={() => window.location.href = '/app/new-home-page'}
               className="mt-8 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign Out
+              <Home className="mr-2 h-4 w-4" />
+              Return Home
             </button>
           </div>
         </div>
