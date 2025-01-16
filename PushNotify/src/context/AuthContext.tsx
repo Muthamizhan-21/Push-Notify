@@ -66,6 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (roleError) {
       console.error('Error checking user role:', roleError);
+      // On role check error, mark as not authenticated to trigger signin redirect
+      setIsAuthenticated(false);
       setIsUser(false);
       setIsAdmin(false);
       setUserEmail(null);

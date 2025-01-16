@@ -193,10 +193,23 @@ class Auth {
 
   public async checkSession(): Promise<boolean> {
     try {
-      // Try to get CSRF token, which will fail if session is invalid
-      await this.refreshSession();
-      return true;
+      // Check if we have a valid authenticated session by checking current user
+      const response = await axios.get('/api/method/frappe.auth.get_logged_user');
+      const user = response.data?.message;
+      
+      // Consider authenticated only if we have a non-guest user
+      const isAuthenticated = user && user !== 'Guest';
+      
+      if (isAuthenticated) {
+        // If authenticated, ensure we have a valid CSRF token
+        await this.refreshSession();
+      } else {
+        this.clearSession();
+      }
+      
+      return isAuthenticated;
     } catch (error) {
+      this.clearSession();
       return false;
     }
   }
