@@ -34,6 +34,16 @@ export default function App() {
                 }
               />
 
+              {/* New Home Page Route */}
+              <Route
+                path="/app/new-home-page"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+
               {/* Redirect Routes */}
               <Route path="/" element={<Navigate to="/PushNotify" replace />} />
               <Route path="*" element={<Navigate to="/PushNotify/signin" replace />} />
