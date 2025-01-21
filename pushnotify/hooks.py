@@ -12,6 +12,9 @@ doc_events = {
     "Push Notify": {
         "after_insert": "pushnotify.api.notify.send_notification"
     },
+    "PushNotify User": {
+        "after_insert": "pushnotify.api.msg.welcome"
+    },
     "PushNotify Group": {
         "before_save": "pushnotify.api.group.append"
     }
