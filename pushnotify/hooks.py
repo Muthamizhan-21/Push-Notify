@@ -17,6 +17,9 @@ doc_events = {
     },
     "PushNotify Group": {
         "before_save": "pushnotify.api.group.append"
+    },
+    "PushNotify User": {
+        "on_trash": "pushnotify.api.trash.user"
     }
 }
 
