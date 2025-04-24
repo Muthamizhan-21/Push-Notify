@@ -36,7 +36,7 @@ export default function App() {
 
               {/* New Home Page Route */}
               <Route
-                path="/app/new-home-page"
+                path="/erp-desk"
                 element={
                   <ProtectedRoute>
                     <Dashboard />

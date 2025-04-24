@@ -27,7 +27,7 @@ export function Header() {
       <div className="max-w-screen-xl mx-auto px-4 h-16 flex items-center justify-between">
         <div 
           className="flex items-center space-x-2 cursor-pointer" 
-          onClick={() => window.location.href = '/app/new-home-page'}
+          onClick={() => window.location.href = '/erp-desk'}
         >
           <img 
             src="/agk.png" 
