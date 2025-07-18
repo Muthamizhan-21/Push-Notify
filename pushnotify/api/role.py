@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=False)
 def check():
     user = frappe.session.user
     email = frappe.get_value("User", user, "email")
