@@ -1,7 +1,7 @@
 __version__ = '1.0.0'
 
-import frappe 
+# import frappe 
 
-@frappe.whitelist(allow_guest=False)
-def token():
-    return frappe.local.session.data.csrf_token
+# @frappe.whitelist(allow_guest=False)
+# def token():
+#     return frappe.local.session.data.csrf_token
