@@ -25,5 +25,7 @@ def welcome(*args, **kwargs):
         "recipients": f'["{session_user_email}"]'
     })
 
+
+
     # Insert the new document into the database
     new_doc.insert(ignore_permissions=True)
